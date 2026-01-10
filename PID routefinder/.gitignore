@@ -1,0 +1,14 @@
+# Build and Output
+out/
+build/
+_deps/
+
+# Visual Studio
+.vs/
+*.user
+*.sln
+*.vcxproj
+
+# External data
+*.zip
+*.gtfs
