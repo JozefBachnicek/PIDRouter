@@ -70,7 +70,7 @@ set(CPR_BUILD_TESTS_SSL OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(cpr)
 
 
-add_executable(pid_app main.cpp)
+add_executable(pid_app src/main.cpp src/main.h)
 
 target_include_directories(pid_app PRIVATE 
     

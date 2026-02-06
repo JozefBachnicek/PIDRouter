@@ -1,10 +1,14 @@
-﻿#include <iostream>
-#include <SFML/Graphics.hpp>
-#include <imgui.h>
-#include <imgui-SFML.h>
-#include <cpr/cpr.h>
+﻿#include "main.h"
 
 int main() {
+    testSetup();
+
+
+    return 0;
+}
+
+void testSetup() {
+    //Old code from tech demo
     sf::RenderWindow window(sf::VideoMode(800, 600), "PID Routefinder");
     window.setFramerateLimit(60);
     ImGui::SFML::Init(window);
@@ -39,5 +43,5 @@ int main() {
     }
 
     ImGui::SFML::Shutdown();
-    return 0;
+    return;
 }
