@@ -1,14 +1,19 @@
 ﻿#include "main.h"
+#include "DataHandler.h"
+#include "ProjectPaths.h"
 
-int main() {
-    testSetup();
+void AppLogic() {
+    
 
+    
+    
+    
+    
 
-    return 0;
 }
 
 void testSetup() {
-    //Old code from tech demo
+    //Old code from tech demo, not used in practice
     sf::RenderWindow window(sf::VideoMode(800, 600), "PID Routefinder");
     window.setFramerateLimit(60);
     ImGui::SFML::Init(window);
@@ -45,3 +50,17 @@ void testSetup() {
     ImGui::SFML::Shutdown();
     return;
 }
+
+int main() {
+    //testSetup();
+
+    auto dataPath = Project::GetDataPath();
+
+    std::ofstream file(dataPath / "save.txt");
+    file << "Hello from the data folder!";
+    std::cout << "Hello from console";
+    return 0;
+
+
+}
+

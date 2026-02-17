@@ -12,3 +12,6 @@ _deps/
 # External data
 *.zip
 *.gtfs
+
+# App data
+data/
