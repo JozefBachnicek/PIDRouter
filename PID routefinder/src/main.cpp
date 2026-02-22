@@ -2,15 +2,6 @@
 #include "DataHandler.h"
 #include "ProjectPaths.h"
 
-void AppLogic() {
-    
-
-    
-    
-    
-    
-
-}
 
 void testSetup() {
     //Old code from tech demo, not used in practice
@@ -55,10 +46,16 @@ int main() {
     //testSetup();
 
     auto dataPath = Project::GetDataPath();
+    
+    GTFSDownloader downloader;
 
-    std::ofstream file(dataPath / "save.txt");
-    file << "Hello from the data folder!";
-    std::cout << "Hello from console";
+    //Downloads data and switches flag if needed
+    bool wasChanged = downloader.syncData(dataPath, dataPath);
+
+    if (wasChanged) {
+        //Extract from zip and preprare data
+    }
+    
     return 0;
 
 

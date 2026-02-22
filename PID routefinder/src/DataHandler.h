@@ -2,10 +2,15 @@
 #define DATAHANDLER_H
 
 #include <string>
+#include <filesystem>
 
-void DownloadData();
+class GTFSDownloader {
+public:
+    const std::string PID_URL = "https://data.pid.cz/PID_GTFS.zip";
 
-void ProcessDownloadedData();
+    bool syncData(const std::filesystem::path& zipPath, const std::filesystem::path& versionPath);
 
+
+};
 
 #endif // DATAHANDLER_H

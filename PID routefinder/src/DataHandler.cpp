@@ -1,33 +1,58 @@
 #include "DataHandler.h"
 #include "ProjectPaths.h"
 
+
 #include <cpr/cpr.h>
-#include <iostream>
 #include <fstream>
-#include <filesystem>
-#include <string>
+#include <iostream>
+#include <chrono>
+#include <iomanip>
+#include <sstream>
 
-void DownloadData() {
-	namespace fs = std::filesystem;
+namespace fs = std::filesystem;
 
-	const std::string DataPidLink = "https://data.pid.cz/PID_GTFS.zip";
-	try {
-		
-		
+bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPath) {
+    
+    cpr::Header header;
+    std::string localDateString = "";
 
-		
+    if (fs::exists(versionPath)) {
+        std::ifstream versionFile(versionPath);
+        std::getline(versionFile, localDateString);
 
-	}
-	catch (const fs::filesystem_error& e) {
-		std::cerr << "Filesystem error creating data directory: " << e.what() << '\n';
-	}
-	catch (const std::exception& e) {
-		std::cerr << "Error creating data directory: " << e.what() << '\n';
-	}
-}
+        if (!localDateString.empty()) {
+            header["If-Modified-Since"] = localDateString;
+        }
+    }
 
+    std::cout << "Checking for updates..." << std::endl;
+    cpr::Response r = cpr::Get(cpr::Url{ PID_URL }, header);
 
-void ProcessDownloadedData() {
+    
+    if (r.status_code == 304) {
+        //Local file is still the latest
+        return false;
+        std::cout << "Local file is still the latest" << std::endl;
+    }
 
+    // Server has a new file
+    if (r.status_code == 200) {
+        // Save the ZIP
+        std::ofstream ofs(zipPath, std::ios::binary);
+        ofs << r.text;
+
+        // Save the NEW date string sent by the server for next time
+        std::string serverDate = r.header["Last-Modified"];
+        if (!serverDate.empty()) {
+            std::ofstream vfs(versionPath);
+            vfs << serverDate;
+        }
+
+        std::cout << "New version downloaded and version.txt updated." << std::endl;
+        return true;
+    }
+
+    std::cerr << "Download failed. HTTP: " << r.status_code << std::endl;
+    return false;
 }
 
