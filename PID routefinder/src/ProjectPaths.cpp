@@ -43,6 +43,7 @@ namespace Project {
         return root;
     }
 
+    //Returns path to the data folder
     std::filesystem::path GetDataPath() {
         fs::path dataDir = GetRoot() / "data";
         if (!fs::exists(dataDir)) {

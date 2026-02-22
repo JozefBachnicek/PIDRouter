@@ -46,11 +46,13 @@ int main() {
     //testSetup();
 
     auto dataPath = Project::GetDataPath();
-    
+    std::filesystem::path zipFile = dataPath / "gtfs_data.zip";
+    std::filesystem::path versionFile = dataPath / "version.txt";
+
     GTFSDownloader downloader;
 
     //Downloads data and switches flag if needed
-    bool wasChanged = downloader.syncData(dataPath, dataPath);
+    bool wasChanged = downloader.syncData(zipFile, versionFile);
 
     if (wasChanged) {
         //Extract from zip and preprare data

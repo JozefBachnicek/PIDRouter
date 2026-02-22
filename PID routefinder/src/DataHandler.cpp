@@ -31,8 +31,9 @@ bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPa
     
     if (r.status_code == 304) {
         //Local file is still the latest
-        return false;
+        
         std::cout << "Local file is still the latest" << std::endl;
+        return false;
     }
 
     // Server has a new file
@@ -49,6 +50,7 @@ bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPa
         }
 
         std::cout << "New version downloaded and version.txt updated." << std::endl;
+        std::cout << zipPath << std::endl;
         return true;
     }
 
