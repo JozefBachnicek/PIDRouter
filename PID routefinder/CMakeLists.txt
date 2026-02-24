@@ -75,6 +75,7 @@ add_executable(pid_app src/main.cpp src/main.h src/DataHandler.h src/DataHandler
 target_include_directories(pid_app PRIVATE 
     
 "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/just_gtfs"
+"${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/zip_file"
     ${imgui_SOURCE_DIR}
 )
 

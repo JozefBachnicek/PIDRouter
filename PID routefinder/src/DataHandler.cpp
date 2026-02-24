@@ -58,3 +58,8 @@ bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPa
     return false;
 }
 
+void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& destinationPath) {
+    //Todo write
+
+}
+

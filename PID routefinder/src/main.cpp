@@ -48,7 +48,7 @@ int main() {
     auto dataPath = Project::GetDataPath();
     std::filesystem::path zipFile = dataPath / "gtfs_data.zip";
     std::filesystem::path versionFile = dataPath / "version.txt";
-
+    std::filesystem::path extractedFolderPath = dataPath / "extracted";
     GTFSDownloader downloader;
 
     //Downloads data and switches flag if needed
@@ -56,6 +56,7 @@ int main() {
 
     if (wasChanged) {
         //Extract from zip and preprare data
+        downloader.extractData(zipFile, extractedFolderPath);
     }
     
     return 0;
