@@ -1,7 +1,7 @@
 #include "DataHandler.h"
 #include "ProjectPaths.h"
 
-
+#include <zip_file.hpp>
 #include <cpr/cpr.h>
 #include <fstream>
 #include <iostream>
@@ -58,8 +58,22 @@ bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPa
     return false;
 }
 
-void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& destinationPath) {
-    //Todo write
+void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& extractPath) {
+
+    miniz_cpp::zip_file archive(zipPath.string());
+
+    std::cout << "Extracting" << " files..." << std::endl;
+
+
+    std::vector<std::string> needed = { "stops.txt", "stop_times.txt", "trips.txt", "calendar.txt", "calendar_dates.txt", "transfers.txt"};
+    for (const auto& name : needed) {
+        if (archive.has_file(name)) {
+            archive.extract(name, extractPath.string());
+        }
+    }
+
+    std::cout << "Success! Files extracted to: " << extractPath << std::endl;
+    
 
 }
 

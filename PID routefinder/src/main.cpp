@@ -1,7 +1,12 @@
 ﻿#include "main.h"
 #include "DataHandler.h"
 #include "ProjectPaths.h"
-
+#include <iostream>
+#include <SFML/Graphics.hpp>
+#include <imgui.h>
+#include <imgui-SFML.h>
+#include <cpr/cpr.h>
+#include <filesystem>
 
 void testSetup() {
     //Old code from tech demo, not used in practice
@@ -49,6 +54,11 @@ int main() {
     std::filesystem::path zipFile = dataPath / "gtfs_data.zip";
     std::filesystem::path versionFile = dataPath / "version.txt";
     std::filesystem::path extractedFolderPath = dataPath / "extracted";
+    
+    if (!std::filesystem::exists(extractedFolderPath)) {
+        std::filesystem::create_directories(extractedFolderPath);
+    }
+
     GTFSDownloader downloader;
 
     //Downloads data and switches flag if needed
@@ -56,7 +66,13 @@ int main() {
 
     if (wasChanged) {
         //Extract from zip and preprare data
-        downloader.extractData(zipFile, extractedFolderPath);
+        try {
+            downloader.extractData(zipFile, extractedFolderPath);
+        }
+        catch (const std::exception& e) {
+            std::cerr << "Error during extraction: " << e.what() << std::endl;
+            return 1;
+        }
     }
     
     return 0;
