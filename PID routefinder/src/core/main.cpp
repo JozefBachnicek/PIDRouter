@@ -1,5 +1,4 @@
-﻿#include "main.h"
-#include "DataHandler.h"
+﻿#include "DataHandler.h"
 #include "ProjectPaths.h"
 #include <iostream>
 #include <SFML/Graphics.hpp>
