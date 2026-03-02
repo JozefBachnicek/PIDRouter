@@ -70,13 +70,18 @@ set(CPR_BUILD_TESTS_SSL OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(cpr)
 
 
-add_executable(pid_app "src/core/main.cpp" "src/core/DataHandler.h" "src/core/DataHandler.cpp" "src/core/ProjectPaths.cpp" "src/core/ProjectPaths.h" "src/core/preprocessor.h" "src/core/preprocessor.cpp" "src/utils/timeutils.h" "src/core/router.h" "src/utils/parser.h")
+add_executable(pid_app "src/core/main.cpp" "src/core/DataHandler.h" "src/core/DataHandler.cpp" "src/core/ProjectPaths.cpp" "src/core/ProjectPaths.h" "src/core/preprocessor.h" "src/core/preprocessor.cpp" "src/utils/timeutils.h" "src/core/router.h" "src/utils/parserUtils.h" "src/core/router.cpp")
 
 target_include_directories(pid_app PRIVATE 
     
 "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/just_gtfs"
 "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/zip_file"
     ${imgui_SOURCE_DIR}
+)
+
+# add this for pid_app (place after add_executable)
+target_include_directories(pid_app PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 
 target_link_libraries(pid_app PRIVATE 

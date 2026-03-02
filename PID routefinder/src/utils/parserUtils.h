@@ -1,5 +1,5 @@
-﻿#ifndef PARSER_H
-#define PARSER_H
+﻿#ifndef PARSERUTILS_H
+#define PARSERUTILS_H
 
 #include <string>
 #include <vector>
@@ -13,20 +13,44 @@ public:
 		//Read a csv line, returns a list of values
 		std::vector<std::string> cells;
 		std::string cell;
-		std::stringstream ss(dataLine);
+        bool inQuotes = false;
 
-		while (std::getline(ss, cell, ',')) {
-			cells.push_back(cell);
-		}
-		return cells;
+        for (size_t i = 0; i < dataLine.size(); i++) {
+            char c = dataLine[i];
 
+            if (c == '"') {
+                // If inside quotes and next char is also a quote -> escaped quote
+                if (inQuotes && i + 1 < dataLine.size() && dataLine[i + 1] == '"') {
+                    cell.push_back('"');
+                    ++i; // skip escaped quote
+                }
+                else {
+                    inQuotes = !inQuotes; // toggle quote state
+                }
+            }
+            else if (c == ',' && !inQuotes) {
+                // field separator outside quotes
+                cells.push_back(cell);
+                cell.clear();
+            }
+            else if ((c == '\r' || c == '\n') && !inQuotes) {
+                // ignore line endings outside quotes
+                continue;
+            }
+            else {
+                cell.push_back(c);
+            }
+        }
+
+        cells.push_back(cell);
+        return cells;
 	}
-
 	
 };
 
 
-class stringUtils {
+class StringUtils {
+public:
     static std::string normalizeStream(std::istream& is) {
         std::string result;
         char c;
@@ -91,7 +115,18 @@ class stringUtils {
     
 	}
 
+    static void trim(std::string& s) {
+        const char* ws = " \t\n\r\"";
 
+        size_t first = s.find_first_not_of(ws);
+        if (first == std::string::npos) {
+            s.clear();
+            return;
+        }
+
+        size_t last = s.find_last_not_of(ws);
+        s = s.substr(first, (last - first + 1));
+    }
 };
 
-#endif //!PARSER_H
+#endif //!PARSERUTILS_H
