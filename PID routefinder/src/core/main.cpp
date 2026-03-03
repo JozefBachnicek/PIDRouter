@@ -7,6 +7,8 @@
 #include <cpr/cpr.h>
 #include <filesystem>
 
+#include "preprocessor.h"
+
 void testSetup() {
     //Old code from tech demo, not used in practice
     sf::RenderWindow window(sf::VideoMode(800, 600), "PID Routefinder");
@@ -49,6 +51,8 @@ void testSetup() {
 int main() {
     //testSetup();
 
+    system("chcp 65001"); //So console handles utf8 well
+
     auto dataPath = Project::GetDataPath();
     std::filesystem::path zipFile = dataPath / "gtfs_data.zip";
     std::filesystem::path versionFile = dataPath / "version.txt";
@@ -74,6 +78,24 @@ int main() {
         }
     }
     
+    //Generate the stopmanager
+    StopManager stopManager;
+
+    std::ifstream stopStream;
+    std::filesystem::path stopsFile = extractedFolderPath / "stops.txt";
+    try {
+        stopStream.open(stopsFile);
+        if (!stopStream.is_open()) {
+            throw std::runtime_error("Could not open stops.txt at path: " + stopsFile.string());
+        }
+        stopManager.loadStops(stopStream);
+        stopStream.close();
+    }
+    catch (const std::exception & e){
+        std::cerr << "Error during stop loading: " << e.what() << std::endl;
+        return 1;
+    }
+
     
     return 0;
 

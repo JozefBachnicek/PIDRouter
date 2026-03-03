@@ -3,6 +3,8 @@
 
 #include "utils/parserUtils.h"
 
+
+
 void StopManager::updateStop(int internal, float lat, float lon, std::string gtfsID) {
 	stop &st = stopsVector[internal];
 
@@ -12,6 +14,24 @@ void StopManager::updateStop(int internal, float lat, float lon, std::string gtf
 	st.lat = ((st.platformGTFSIDs.size() - 1) * st.lat + lat) / st.platformGTFSIDs.size();
 	st.lon = ((st.platformGTFSIDs.size() - 1) * st.lon + lon) / st.platformGTFSIDs.size();
 
+}
+
+void StopManager::printStop(const stop& s) {
+	std::cout << "Name: " << s.commonName
+		<< " | InternalID: " << s.internalID
+		<< " | NodeID: " << s.nodeID
+		<< " | Pos: (" << s.lat << ", " << s.lon << ")"
+		<< "\nPlatforms: ";
+
+	for (size_t i = 0; i < s.platformGTFSIDs.size(); ++i) {
+		std::cout << s.platformGTFSIDs[i];
+
+		if (i < s.platformGTFSIDs.size() - 1) {
+			std::cout << ", ";
+		}
+	}
+
+	std::cout << "\n" << std::string(30, '-') << std::endl;
 }
 
 int StopManager::getInternalID(std::string gtfsID) {
@@ -37,17 +57,19 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 	}
 	while(getline(stopFile, line)) {
 		if (line.empty()) continue;
-		std::vector<std::string> data = parser.parseCSVline(line);
+		auto data = parser.parseCsvLine(line);
 		if (data.empty()) continue;
+
+		if (data.size() < 4) continue; //Invalid line
 
 		//File structure
 		//stop_id,stop_name,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,wheelchair_boarding,level_id,platform_code,asw_node_id,asw_stop_id,zone_region_type
-		std::string gtfsId = data[0];
-		std::string stopName = data[1];
+		std::string gtfsId(data[0]);
+		std::string stopName(data[1]);
 		float lat, lon;
 		try {
-			lat = std::stof(data[2]);
-			lon = std::stof(data[3]);
+			lat = std::stof(std::string(data[2]));
+			lon = std::stof(std::string(data[3]));
 		}
 		catch (...) {
 			lat = -1; //Preemptively both are invalid
@@ -68,6 +90,8 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 			updateStop(internal, lat, lon, gtfsId);
 			gtfsToInternal[gtfsId] = internal;
 
+			//debug print the updated stop
+			printStop(stopsVector[internal]);
 			continue;
 		}
 
@@ -81,6 +105,9 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 
 		//Update the new stop
 		updateStop(newStop.internalID, lat, lon, gtfsId);
+
+		//Debug print the stop again
+		printStop(newStop);
 	}
 
 	

@@ -8,6 +8,7 @@
 
 #include <string>
 #include <vector>
+#include <iostream>
 
 struct connection
 {
@@ -18,16 +19,18 @@ struct connection
 };
 
 struct stop {
-    int internalID;
-    int nodeID;
+    int internalID = -1;
+    int nodeID = -1;
 
-    float lat = 0.0;
-    float lon = 0.0;
+    float lat = 0.0f;
+    float lon = 0.0f;
 
     std::string commonName;
 
     std::vector<std::string> platformGTFSIDs;
 };
+
+
 
 class StopManager {
 
@@ -38,6 +41,8 @@ public:
 	int getInternalID(std::string gtfsID);
 
 	void getStop(int internalID);
+
+	void printStop(const stop & s);
 
 	std::vector<stop> search(std::string searchstring);
 

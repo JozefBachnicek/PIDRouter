@@ -9,43 +9,33 @@
 class Parser {
 public:
 	
-	std::vector<std::string> parseCSVline(const std::string & dataLine) {
-		//Read a csv line, returns a list of values
-		std::vector<std::string> cells;
-		std::string cell;
+    //Parse the csv line into a vector of stringviews
+    std::vector<std::string_view> parseCsvLine(const std::string& line) {
+        std::vector<std::string_view> fields;
         bool inQuotes = false;
+        size_t fieldStart = 0;
 
-        for (size_t i = 0; i < dataLine.size(); i++) {
-            char c = dataLine[i];
+        for (size_t i = 0; i <= line.length(); ++i) {
+            char c = (i < line.length()) ? line[i] : '\n';
 
             if (c == '"') {
-                // If inside quotes and next char is also a quote -> escaped quote
-                if (inQuotes && i + 1 < dataLine.size() && dataLine[i + 1] == '"') {
-                    cell.push_back('"');
-                    ++i; // skip escaped quote
-                }
-                else {
-                    inQuotes = !inQuotes; // toggle quote state
-                }
+                inQuotes = !inQuotes; //Toggle quote state
             }
-            else if (c == ',' && !inQuotes) {
-                // field separator outside quotes
-                cells.push_back(cell);
-                cell.clear();
-            }
-            else if ((c == '\r' || c == '\n') && !inQuotes) {
-                // ignore line endings outside quotes
-                continue;
-            }
-            else {
-                cell.push_back(c);
+            else if ((c == ',' || c == '\n' || c == '\r') && !inQuotes) {
+                //We found a real delimiter
+                size_t len = i - fieldStart;
+                std::string_view field(line.data() + fieldStart, len);
+
+                // Optional: Clean up quotes from the view
+                fields.push_back(trimQuotes(field));
+
+                fieldStart = i + 1;
+                if (c == '\n' || c == '\r') break; // End of line
             }
         }
+        return fields;
+    }
 
-        cells.push_back(cell);
-        return cells;
-	}
-    
     int parseAswNode(std::string stopId) {
         // Logic to strip 'U' and 'Z...' to get the middle number
         // Example: "U279Z1" -> 279
@@ -74,6 +64,17 @@ public:
         }
         return 0; // Default if no platform info exists
     }
+
+
+private:
+    std::string_view trimQuotes(std::string_view field) {
+        if (field.size() >= 2 && field.front() == '"' && field.back() == '"') {
+            return field.substr(1, field.size() - 2);
+        }
+        return field;
+    }
+
+    
 
 	
 };
