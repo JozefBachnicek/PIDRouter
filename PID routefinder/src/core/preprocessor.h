@@ -21,8 +21,8 @@ struct stop {
     int internalID;
     int nodeID;
 
-    float lat;
-    float lon;
+    float lat = 0.0;
+    float lon = 0.0;
 
     std::string commonName;
 
@@ -35,7 +35,7 @@ public:
 	
 	void loadStops(std::ifstream& stopFile);
 
-	void getInternalID(std::string gtfsID);
+	int getInternalID(std::string gtfsID);
 
 	void getStop(int internalID);
 

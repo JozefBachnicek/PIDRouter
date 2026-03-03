@@ -4,7 +4,7 @@
 #include "utils/parserUtils.h"
 
 void StopManager::updateStop(int internal, float lat, float lon, std::string gtfsID) {
-	stop st = stopsVector[internal];
+	stop &st = stopsVector[internal];
 
 	st.platformGTFSIDs.push_back(gtfsID);
 
@@ -12,6 +12,18 @@ void StopManager::updateStop(int internal, float lat, float lon, std::string gtf
 	st.lat = ((st.platformGTFSIDs.size() - 1) * st.lat + lat) / st.platformGTFSIDs.size();
 	st.lon = ((st.platformGTFSIDs.size() - 1) * st.lon + lon) / st.platformGTFSIDs.size();
 
+}
+
+int StopManager::getInternalID(std::string gtfsID) {
+	
+	auto it = gtfsToInternal.find(gtfsID);
+
+	if (it != gtfsToInternal.end()) {
+		return it->second;
+	}
+
+	//No internal found, nothing to do
+	return -1;
 }
 
 void StopManager::loadStops(std::ifstream& stopFile) {
@@ -31,10 +43,11 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 		//File structure
 		//stop_id,stop_name,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,wheelchair_boarding,level_id,platform_code,asw_node_id,asw_stop_id,zone_region_type
 		std::string gtfsId = data[0];
+		std::string stopName = data[1];
 		float lat, lon;
 		try {
-			lat = std::stof(data[1]);
-			lon = std::stof(data[2]);
+			lat = std::stof(data[2]);
+			lon = std::stof(data[3]);
 		}
 		catch (...) {
 			lat = -1; //Preemptively both are invalid
@@ -60,10 +73,13 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 
 		//New stop has to be created
 		stop newStop;
+		newStop.nodeID = node;
+		newStop.commonName = stopName;
 		newStop.internalID = static_cast<int>(stopsVector.size());
 		nodeIdToInternalId[node] = newStop.internalID;
 		stopsVector.push_back(newStop);
 
+		//Update the new stop
 		updateStop(newStop.internalID, lat, lon, gtfsId);
 	}
 
