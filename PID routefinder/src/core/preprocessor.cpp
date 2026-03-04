@@ -22,10 +22,10 @@ void StopManager::printStop(const stop& s) {
 		<< " | NodeID: " << s.nodeID
 		<< " | Pos: (" << s.lat << ", " << s.lon << ")"
 		<< "\nPlatforms: ";
-
-	for (size_t i = 0; i < s.platformGTFSIDs.size(); ++i) {
+	
+	for (size_t i = 0; i < s.platformGTFSIDs.size(); i++) {
 		std::cout << s.platformGTFSIDs[i];
-
+		
 		if (i < s.platformGTFSIDs.size() - 1) {
 			std::cout << ", ";
 		}
@@ -91,7 +91,7 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 			gtfsToInternal[gtfsId] = internal;
 
 			//debug print the updated stop
-			printStop(stopsVector[internal]);
+			//printStop(stopsVector[internal]);
 			continue;
 		}
 
@@ -107,8 +107,7 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 		updateStop(newStop.internalID, lat, lon, gtfsId);
 
 		//Debug print the stop again
-		printStop(newStop);
-	}
-
-	
+		//printStop(stopsVector[newStop.internalID]);
+	}	
 }
+

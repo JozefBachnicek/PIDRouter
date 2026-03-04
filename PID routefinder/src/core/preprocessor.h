@@ -30,8 +30,6 @@ struct stop {
     std::vector<std::string> platformGTFSIDs;
 };
 
-
-
 class StopManager {
 
 public:
@@ -52,6 +50,13 @@ public:
 
 private:
 	void updateStop(int node, float lat, float lon, std::string gtfsID);
+};
+
+class ConnectionManager {
+public:
+	void loadStops(std::ifstream& connectionStream);
+
+	std::vector<connection> connectionVector;
 };
 
 #endif // !PREPROCESSOR_H
