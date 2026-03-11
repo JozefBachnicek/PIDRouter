@@ -48,6 +48,25 @@ void testSetup() {
     return;
 }
 
+int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolderPath) {
+    std::ifstream stopStream;
+    std::filesystem::path stopsFile = extractedFolderPath / "stops.txt";
+    try {
+        stopStream.open(stopsFile);
+        if (!stopStream.is_open()) {
+            throw std::runtime_error("Could not open stops.txt at path: " + stopsFile.string());
+        }
+        stopManager.loadStops(stopStream);
+        stopStream.close();
+    }
+    catch (const std::exception& e) {
+        std::cerr << "Error during stop loading: " << e.what() << std::endl;
+        return 1;
+    }
+    std::cout << "Stops successfully loaded." << std::endl;
+    return 0;
+}
+
 int main() {
     //testSetup();
 
@@ -78,25 +97,39 @@ int main() {
         }
     }
     
-    //Generate the stopmanager
+    //Generate the stopmanager - that is done always
     StopManager stopManager;
 
-    std::ifstream stopStream;
-    std::filesystem::path stopsFile = extractedFolderPath / "stops.txt";
-    try {
-        stopStream.open(stopsFile);
-        if (!stopStream.is_open()) {
-            throw std::runtime_error("Could not open stops.txt at path: " + stopsFile.string());
-        }
-        stopManager.loadStops(stopStream);
-        stopStream.close();
-    }
-    catch (const std::exception & e){
-        std::cerr << "Error during stop loading: " << e.what() << std::endl;
+    int loadStopsState = stopsLoading(stopManager, extractedFolderPath);
+
+    if (loadStopsState == 1) {
+        std::cout << "Stops failed to load" << std::endl;
         return 1;
     }
 
+    //Generate the connections manager 
+    //If data didnt change and binary exists, load it from there
+    //If data changed, load it from the .txt file(s)
+    ConnectionManager connectionManager;
+
     
+    std::ifstream connectionsStream;
+    std::filesystem::path stopTimesFile = extractedFolderPath / "stop_times.txt";
+
+    try {
+        connectionsStream.open(stopTimesFile);
+        if (!connectionsStream.is_open()) {
+            throw std::runtime_error("Could not open stop_times.txt at path: " + stopTimesFile.string());
+        }
+        connectionManager.loadConnections(connectionsStream, stopManager);
+        connectionsStream.close();
+    }
+    catch (const std::exception& e) {
+        std::cerr << "Error during stop loading: " << e.what() << std::endl;
+        return 1;
+    }
+    std::cout << "Connections successfully loaded" << std::endl;
+
     return 0;
 
 

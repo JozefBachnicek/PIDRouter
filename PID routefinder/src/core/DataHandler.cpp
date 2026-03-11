@@ -65,7 +65,7 @@ void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& extrac
     std::cout << "Extracting" << " files..." << std::endl;
 
 
-    std::vector<std::string> needed = { "stops.txt", "stop_times.txt", "trips.txt", "calendar.txt", "calendar_dates.txt", "transfers.txt"};
+    std::vector<std::string> needed = { "stops.txt", "stop_times.txt", "trips.txt", "calendar.txt", "calendar_dates.txt", "transfers.txt", "pathways.txt"};
     for (const auto& name : needed) {
         if (archive.has_file(name)) {
             archive.extract(name, extractPath.string());

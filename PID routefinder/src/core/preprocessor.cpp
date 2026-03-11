@@ -1,7 +1,9 @@
 #include "preprocessor.h"
 #include <string>
+#include <string_view>
 
 #include "utils/parserUtils.h"
+#include "utils/timeutils.h"
 
 
 
@@ -109,5 +111,96 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 		//Debug print the stop again
 		//printStop(stopsVector[newStop.internalID]);
 	}	
+}
+
+void ConnectionManager::printConnection(connection con) {
+	std::cout << "Dep. ID " << con.departureStopID
+		<< "Arr. ID " << con.arrivalStopID
+		<< "Dep. Time " << con.departureTime
+		<< "Arr. Time" << con. arrivalTime << std::endl;
+
+}
+
+void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
+	std::string line;
+	Parser parser;
+	StringUtils stringutils;
+
+	//Persistent storage for current trip
+	std::string currentTripIdString;
+	//Pointer at the trip Im in (for quicker compares)
+	std::string_view lastTripIdView;
+
+	int lastStopInternal = -1;
+	int lastDepartureTime = -1;
+	int currentTripInternalId = -1;
+	int tripCounter = 0;
+
+	//Map to save TripIDs as internal integers
+	std::unordered_map<std::string, int> tripMap;
+
+	//Skip Header
+	if (!std::getline(file, line)) return;
+
+	//The file has ~1,6M lines
+	connectionsVector.reserve(1600000);
+
+	while (std::getline(file, line)) {
+		if (line.empty()) continue;
+
+		//File structure
+		//trip_id, arrival_time, departure_time, stop_id, stop_sequence, stop_headsign, pickup_type, drop_off_type, shape_dist_traveled, trip_operation_type, bikes_allowed, stop_icons, headsign_icons
+		auto fields = parser.parseCsvLine(line);
+		if (fields.size() < 4) continue;
+
+		std::string_view tripIdView = fields[0];
+
+		//Check for trip change
+		if (tripIdView != lastTripIdView) {
+			//New trip, update the persistent one 
+			currentTripIdString = std::string(tripIdView);
+			lastTripIdView = currentTripIdString;
+
+			//Map the string Trip ID to an int
+			if (tripMap.find(currentTripIdString) == tripMap.end()) {
+				tripMap[currentTripIdString] = tripCounter++;
+			}
+			//To create connections
+			currentTripInternalId = tripMap[currentTripIdString];
+
+			//First stop of a trip has no previous stop
+			lastStopInternal = -1;
+		}
+
+		//Parse time
+		int arrTime = GTFSTimeToSecFast(std::string(fields[1]));
+		int depTime = GTFSTimeToSecFast(std::string(fields[2]));
+
+		//Get the internal Stop ID
+		int stopIdx = sm.gtfsToInternal[std::string(fields[3])];
+
+		//Create a connection from departure from previous to arrival to current
+		if (lastStopInternal != -1 && lastStopInternal != stopIdx) {
+			connectionsVector.push_back({
+				lastStopInternal,
+				stopIdx,
+				lastDepartureTime,
+				arrTime,
+				currentTripInternalId
+				});
+
+			//Debug print this connection
+			//printConnection(connectionsVector.back());
+		}
+
+		//Update the last things to be working
+		lastStopInternal = stopIdx;
+		lastDepartureTime = depTime;
+	}
+
+	//Connection scan algorhithm requires the connections to be sorted by connections time
+	std::sort(connectionsVector.begin(), connectionsVector.end(), [](const connection& a, const connection& b) {
+		return a.departureTime < b.departureTime;
+		});
 }
 

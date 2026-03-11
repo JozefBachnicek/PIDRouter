@@ -16,29 +16,29 @@ std::string removeQuotes(std::string& original) {
 }
 
 int GTFSTimeToSecFast(const std::string& s) {
-    // Expected format: "HH:MM:SS" (potentially with quotes)
+    //Expected format: "HH:MM:SS" (potentially with quotes)
     const char* ptr = s.data();
 
-    // Skip quotes if present
+    //Skip quotes if present
     if (*ptr == '"') ptr++;
 
     int h = 0, m = 0, sec = 0;
 
-    // Parse Hours
+    //Parse Hours
     while (*ptr >= '0' && *ptr <= '9') {
         h = h * 10 + (*ptr - '0');
         ptr++;
     }
     if (*ptr == ':') ptr++;
 
-    // Parse Minutes
+    //Parse Minutes
     while (*ptr >= '0' && *ptr <= '9') {
         m = m * 10 + (*ptr - '0');
         ptr++;
     }
     if (*ptr == ':') ptr++;
 
-    // Parse Seconds
+    //Parse Seconds
     while (*ptr >= '0' && *ptr <= '9') {
         sec = sec * 10 + (*ptr - '0');
         ptr++;

@@ -16,6 +16,8 @@ struct connection
 	int arrivalStopID;
 	int departureTime;
 	int arrivalTime;
+
+	int tripID;
 };
 
 struct stop {
@@ -54,9 +56,13 @@ private:
 
 class ConnectionManager {
 public:
-	void loadStops(std::ifstream& connectionStream);
+	void loadConnections(std::ifstream& connectionStream, StopManager & sm);
 
-	std::vector<connection> connectionVector;
+	void printConnection(connection con);
+
+	std::vector<connection> connectionsVector;
+
+	
 };
 
 #endif // !PREPROCESSOR_H
