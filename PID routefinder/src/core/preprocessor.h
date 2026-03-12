@@ -2,7 +2,7 @@
 #define PREPROCESSOR_H
 
 #include <fstream>
-
+#include <filesystem>
 #include<unordered_map>
 #include<map>
 
@@ -65,6 +65,7 @@ public:
 	void saveBinary(const std::filesystem::path &dataPath);
 	void loadBinary(const std::filesystem::path &dataPath);
 
+	//Saves the mapping from 
 	void saveTripsMapping();
 	void loadTripsMapping();
 

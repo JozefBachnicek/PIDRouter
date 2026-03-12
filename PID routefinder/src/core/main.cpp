@@ -9,7 +9,7 @@
 
 #include "preprocessor.h"
 
-void testSetup() {
+/*void testSetup() {
     //Old code from tech demo, not used in practice
     sf::RenderWindow window(sf::VideoMode(800, 600), "PID Routefinder");
     window.setFramerateLimit(60);
@@ -46,7 +46,7 @@ void testSetup() {
 
     ImGui::SFML::Shutdown();
     return;
-}
+}*/
 
 int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolderPath) {
     std::ifstream stopStream;
@@ -67,8 +67,14 @@ int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolder
     return 0;
 }
 
+void setupConsoleEncoding() {
+#ifdef _WIN32
+    std::system("chcp 65001"); //So win console handles utf8 well
+#endif
+}
+
 int main() {
-    system("chcp 65001"); //So console handles utf8 well
+    setupConsoleEncoding();
 
     //Create all the needed paths for the project
     auto dataPath = Project::GetDataPath();

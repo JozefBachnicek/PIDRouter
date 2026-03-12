@@ -1,7 +1,6 @@
 #include "DataHandler.h"
 #include "ProjectPaths.h"
 
-#include <zip_file.hpp>
 #include <cpr/cpr.h>
 #include <fstream>
 #include <iostream>
@@ -58,7 +57,7 @@ bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPa
     return false;
 }
 
-void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& extractPath) {
+/*void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& extractPath) {
 
     miniz_cpp::zip_file archive(zipPath.string());
 
@@ -71,9 +70,45 @@ void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& extrac
             archive.extract(name, extractPath.string());
         }
     }
-
-    std::cout << "Success! Files extracted to: " << extractPath << std::endl;
+}
+    std::cout << "Success! Files extracted to: " << extractPath << std::endl; */
     
+void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& extractPath) {
+    // Ensure the extraction directory exists
+    fs::create_directories(extractPath);
 
+    std::cout << "Extracting files..." << std::endl;
+
+    // List of files you specifically want to pull out
+    std::vector<std::string> needed = {
+        "stops.txt", "stop_times.txt", "trips.txt",
+        "calendar.txt", "calendar_dates.txt", "transfers.txt", "pathways.txt"
+    };
+
+    for (const auto& name : needed) {
+        // Construct a command: tar -xf <zip> -C <destination> <filename>
+        // -x: extract
+        // -f: file
+        // -C: change directory (where to put the file)
+        std::string command = "tar -xf \"" + zipPath.string() +
+            "\" -C \"" + extractPath.string() +
+            "\" " + name;
+
+        // Redirect stderr to null to avoid "not found" spam if an optional file is missing
+#ifdef _WIN32
+        command += " 2>NUL";
+#else
+        command += " 2>/dev/null";
+#endif
+
+        // Execute the system command
+        int result = std::system(command.c_str());
+
+        if (result == 0) {
+            std::cout << "  Extracted: " << name << std::endl;
+        }
+    }
+
+    std::cout << "Success! Needed files extracted to: " << extractPath << std::endl;
 }
 
