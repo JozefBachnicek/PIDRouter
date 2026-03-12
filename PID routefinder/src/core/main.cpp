@@ -68,10 +68,9 @@ int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolder
 }
 
 int main() {
-    //testSetup();
-
     system("chcp 65001"); //So console handles utf8 well
 
+    //Create all the needed paths for the project
     auto dataPath = Project::GetDataPath();
     std::filesystem::path zipFile = dataPath / "gtfs_data.zip";
     std::filesystem::path versionFile = dataPath / "version.txt";
@@ -81,11 +80,11 @@ int main() {
         std::filesystem::create_directories(extractedFolderPath);
     }
 
-    GTFSDownloader downloader;
-
     //Downloads data and switches flag if needed
+    GTFSDownloader downloader;
     bool wasChanged = downloader.syncData(zipFile, versionFile);
 
+    //If data changed, extract them
     if (wasChanged) {
         //Extract from zip and preprare data
         try {
@@ -111,24 +110,50 @@ int main() {
     //If data didnt change and binary exists, load it from there
     //If data changed, load it from the .txt file(s)
     ConnectionManager connectionManager;
-
+    std::filesystem::path connectionsBinaryPath = dataPath / "connections.bin";
     
-    std::ifstream connectionsStream;
-    std::filesystem::path stopTimesFile = extractedFolderPath / "stop_times.txt";
 
-    try {
-        connectionsStream.open(stopTimesFile);
-        if (!connectionsStream.is_open()) {
-            throw std::runtime_error("Could not open stop_times.txt at path: " + stopTimesFile.string());
-        }
-        connectionManager.loadConnections(connectionsStream, stopManager);
-        connectionsStream.close();
+    if (!wasChanged && std::filesystem::exists(connectionsBinaryPath)){
+        //We have current data that can be loaded from binary
+        connectionManager.loadBinary(dataPath);
     }
-    catch (const std::exception& e) {
-        std::cerr << "Error during stop loading: " << e.what() << std::endl;
-        return 1;
+    else {
+        //Data changed, long load from file
+        std::ifstream connectionsStream;
+        std::filesystem::path stopTimesFile = extractedFolderPath / "stop_times.txt";
+
+        try {
+            connectionsStream.open(stopTimesFile);
+            if (!connectionsStream.is_open()) {
+                throw std::runtime_error("Could not open stop_times.txt at path: " + stopTimesFile.string());
+            }
+            connectionManager.loadConnections(connectionsStream, stopManager);
+            connectionsStream.close();
+        }
+        catch (const std::exception& e) {
+            std::cerr << "Error during stop loading: " << e.what() << std::endl;
+            return 1;
+        }
+
+        //Save binary
+        try {
+            connectionManager.saveBinary(dataPath);
+        }
+        catch (const std::exception & e) {
+            std::cerr << "Binary connections file failed to save" << e.what() << std::endl;
+            //Not fatal (every load will be a long one), continue without it
+            
+            //Debug
+            std::cout << "Binary con save failed" << std::endl;
+        }
+
     }
     std::cout << "Connections successfully loaded" << std::endl;
+    /*for (auto it = connectionManager.connectionsVector.begin();
+        it != connectionManager.connectionsVector.begin()+1000;
+        it++) {
+        connectionManager.printConnection(*it);
+    }*/
 
     return 0;
 

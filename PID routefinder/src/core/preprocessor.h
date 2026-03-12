@@ -10,6 +10,7 @@
 #include <vector>
 #include <iostream>
 
+#pragma pack(push, 1)
 struct connection
 {
 	int departureStopID;
@@ -19,6 +20,7 @@ struct connection
 
 	int tripID;
 };
+#pragma pack(pop)
 
 struct stop {
     int internalID = -1;
@@ -59,6 +61,12 @@ public:
 	void loadConnections(std::ifstream& connectionStream, StopManager & sm);
 
 	void printConnection(connection con);
+	
+	void saveBinary(const std::filesystem::path &dataPath);
+	void loadBinary(const std::filesystem::path &dataPath);
+
+	void saveTripsMapping();
+	void loadTripsMapping();
 
 	std::vector<connection> connectionsVector;
 

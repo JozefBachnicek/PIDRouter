@@ -1,7 +1,7 @@
 #include "preprocessor.h"
 #include <string>
 #include <string_view>
-
+#include <filesystem>
 #include "utils/parserUtils.h"
 #include "utils/timeutils.h"
 
@@ -204,3 +204,39 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 		});
 }
 
+void ConnectionManager::saveBinary(const std::filesystem::path& dataPath) {
+	std::filesystem::path binPath = dataPath / "connections.bin";
+	// Use std::ios::trunc to ensure we overwrite any old data
+	std::ofstream out(binPath, std::ios::binary | std::ios::trunc);
+
+	if (!out) {
+		std::cerr << "Failed to open " << binPath << " for writing" << std::endl;
+		return;
+	}
+
+	size_t cSize = connectionsVector.size();
+	out.write(reinterpret_cast<const char*>(&cSize), sizeof(cSize));
+	out.write(reinterpret_cast<const char*>(connectionsVector.data()), cSize * sizeof(connection));
+}
+
+void ConnectionManager::loadBinary(const std::filesystem::path& dataPath) {
+	std::filesystem::path binPath = dataPath / "connections.bin";
+	std::ifstream in(binPath, std::ios::binary);
+
+	if (!in.is_open()) {
+		std::cerr << "Binary cache not found: " << binPath << std::endl;
+		return;
+	}
+
+	size_t cSize = 0;
+	if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return;
+
+	// Sanity check to prevent bad alloc if file is corrupted
+	if (cSize > 10000000) { // e.g., max 10 million connections for Prague
+		std::cerr << "Binary file header looks corrupted!" << std::endl;
+		return;
+	}
+
+	connectionsVector.resize(cSize);
+	in.read(reinterpret_cast<char*>(connectionsVector.data()), cSize * sizeof(connection));
+}
