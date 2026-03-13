@@ -122,6 +122,7 @@ int main() {
     if (!wasChanged && std::filesystem::exists(connectionsBinaryPath)){
         //We have current data that can be loaded from binary
         connectionManager.loadBinary(dataPath);
+        connectionManager.loadTripsMapping(dataPath);
     }
     else {
         //Data changed, long load from file
@@ -144,18 +145,20 @@ int main() {
         //Save binary
         try {
             connectionManager.saveBinary(dataPath);
+            connectionManager.saveTripsMapping(dataPath);
         }
         catch (const std::exception & e) {
             std::cerr << "Binary connections file failed to save" << e.what() << std::endl;
             //Not fatal (every load will be a long one), continue without it
             
             //Debug
-            std::cout << "Binary con save failed" << std::endl;
+            std::cout << "Binary connections save failed" << std::endl;
         }
 
     }
     std::cout << "Connections successfully loaded" << std::endl;
-    /*for (auto it = connectionManager.connectionsVector.begin();
+    /* debug connections
+    for (auto it = connectionManager.connectionsVector.begin();
         it != connectionManager.connectionsVector.begin()+1000;
         it++) {
         connectionManager.printConnection(*it);

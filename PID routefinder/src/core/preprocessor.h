@@ -66,10 +66,11 @@ public:
 	void loadBinary(const std::filesystem::path &dataPath);
 
 	//Saves the mapping from 
-	void saveTripsMapping();
-	void loadTripsMapping();
+	void saveTripsMapping(const std::filesystem::path& dataPath);
+	void loadTripsMapping(const std::filesystem::path& dataPath);
 
 	std::vector<connection> connectionsVector;
+	std::vector<std::string> tripInternalToName;
 
 	
 };

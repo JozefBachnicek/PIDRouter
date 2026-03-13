@@ -142,9 +142,9 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 	//Skip Header
 	if (!std::getline(file, line)) return;
 
-	//The file has ~1,6M lines
+	//The file has ~1,6M lines, trips roughly 80000
 	connectionsVector.reserve(1600000);
-
+	tripInternalToName.reserve(100000);
 	while (std::getline(file, line)) {
 		if (line.empty()) continue;
 
@@ -155,20 +155,25 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 
 		std::string_view tripIdView = fields[0];
 
-		//Check for trip change
 		if (tripIdView != lastTripIdView) {
-			//New trip, update the persistent one 
-			currentTripIdString = std::string(tripIdView);
-			lastTripIdView = currentTripIdString;
+			// 1. Check the map using the string_view first (C++20 heterogeneous lookup)
+			// If not C++20, we convert to string for the lookup
+			std::string tempId(tripIdView);
+			auto it = tripMap.find(tempId);
 
-			//Map the string Trip ID to an int
-			if (tripMap.find(currentTripIdString) == tripMap.end()) {
-				tripMap[currentTripIdString] = tripCounter++;
+			if (it == tripMap.end()) {
+				//New trip - nove it to storage
+				int newId = tripCounter++;
+				tripMap[tempId] = newId;
+				tripInternalToName.push_back(std::move(tempId));
+
+				currentTripInternalId = newId;
 			}
-			//To create connections
-			currentTripInternalId = tripMap[currentTripIdString];
+			else {
+				currentTripInternalId = it->second;
+			}
+			lastTripIdView = tripInternalToName[currentTripInternalId];
 
-			//First stop of a trip has no previous stop
 			lastStopInternal = -1;
 		}
 
@@ -239,4 +244,36 @@ void ConnectionManager::loadBinary(const std::filesystem::path& dataPath) {
 
 	connectionsVector.resize(cSize);
 	in.read(reinterpret_cast<char*>(connectionsVector.data()), cSize * sizeof(connection));
+}
+
+void ConnectionManager::saveTripsMapping(const std::filesystem::path& dataPath) {
+	std::ofstream outTrips(dataPath / "trips.bin", std::ios::binary);
+
+	if (!outTrips.is_open()) {
+		std::cerr << "Binary cache not found: " << (dataPath / "trips.bin") << std::endl;
+		return;
+	}
+	for (const auto& name : tripInternalToName) {
+		uint16_t len = static_cast<uint16_t>(name.size());
+		outTrips.write(reinterpret_cast<char*>(&len), sizeof(len));
+		outTrips.write(name.data(), len);
+	}
+}
+
+void ConnectionManager::loadTripsMapping(const std::filesystem::path& dataPath) {
+	std::ifstream inTrips(dataPath / "trips.bin", std::ios::binary);
+	std::string tempName;
+
+	if (!inTrips.is_open()) {
+		std::cerr << "Binary cache not found: " << (dataPath / "trips.bin") << std::endl;
+		return;
+	}
+
+	while (true) {
+		uint16_t len;
+		if (!inTrips.read(reinterpret_cast<char*>(&len), sizeof(len))) break;
+		tempName.resize(len);
+		inTrips.read(&tempName[0], len);
+		tripInternalToName.push_back(tempName);
+	}
 }
