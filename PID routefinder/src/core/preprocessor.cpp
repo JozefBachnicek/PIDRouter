@@ -182,7 +182,15 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 		int depTime = GTFSTimeToSecFast(std::string(fields[2]));
 
 		//Get the internal Stop ID
-		int stopIdx = sm.gtfsToInternal[std::string(fields[3])];
+		std::string stopGtfsString(fields[3]);
+		int stopIdx = sm.getInternalID(stopGtfsString);
+
+		if (stopIdx == -1) {
+			// This stop wasn't found in stops.txt! (Missing data or GTFS mismatch).
+			// We must break the trip continuity so we don't draw a connection to the void.
+			lastStopInternal = -1;
+			continue;
+		}
 
 		//Create a connection from departure from previous to arrival to current
 		if (lastStopInternal != -1 && lastStopInternal != stopIdx) {

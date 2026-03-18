@@ -9,7 +9,7 @@
 
 #include "preprocessor.h"
 #include "router.h"
-
+#include "utils/timeutils.h"
 
 /*void testSetup() {
     //Old code from tech demo, not used in practice
@@ -69,17 +69,38 @@ int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolder
     return 0;
 }
 
-void smallCSAtest(Router router, StopManager &sm, ConnectionManager&cm) {
-    int depStop = sm.getInternalID("U713Z102P");
-    int arrStop = sm.getInternalID("U462Z102P");
-    int gtfsTime = GTFSTimeToSecFast("07:30:00");
+void smallCSAtest(Router &router, StopManager &sm, ConnectionManager&cm, 
+    std::string depStopGTFS, std::string arrStopGTFS, std::string time) {
+    
+    
+    int depStop = sm.getInternalID(depStopGTFS);
+    int arrStop = sm.getInternalID(arrStopGTFS);
+    int gtfsTime = GTFSTimeToSecFast(time);
 
+    if (depStop == -1 || arrStop == -1) {
+        std::cerr << "CRITICAL ERROR: One or both stops were not found in the StopManager!" << std::endl;
+        std::cerr << "Check if the GTFS IDs are correct." << std::endl;
+        return;
+    }
+
+    // 2. SAFETY CHECK: Did the data load properly?
+    if (cm.connectionsVector.empty() || cm.tripInternalToName.empty()) {
+        std::cerr << "CRITICAL ERROR: Connections or Trips data is empty!" << std::endl;
+        return;
+    }
+    
+
+    std::cout << (depStop) << "," << arrStop << std::endl;
 
     std::vector<connection> result = router.connectionScan(gtfsTime, depStop, arrStop , 10);
 
     for (auto it = result.begin(); it != result.end(); it++) {
-        cm.printConnection(*it);
+        connection conn = *it;
+        cm.printConnection(conn);
+        std::cout << (sm.stopsVector[(conn.departureStopID)]).commonName << ","
+            << (sm.stopsVector[(conn.arrivalStopID)]).commonName << std::endl;
     }
+
 }
 
 void setupConsoleEncoding() {
@@ -184,6 +205,11 @@ int main() {
 
     Router router(connectionManager.connectionsVector, stopCount, tripCount);
     
+    //Strasnicka - Veleslavin
+    smallCSAtest(router, stopManager, connectionManager, 
+        "U713Z102P", "U462Z102P", "07:30:00");
+
+    //Nadr. Holesovice - Andel/Na Knizeci
 
     return 0;
 
