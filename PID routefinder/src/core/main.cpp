@@ -8,6 +8,8 @@
 #include <filesystem>
 
 #include "preprocessor.h"
+#include "router.h"
+
 
 /*void testSetup() {
     //Old code from tech demo, not used in practice
@@ -65,6 +67,19 @@ int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolder
     }
     std::cout << "Stops successfully loaded." << std::endl;
     return 0;
+}
+
+void smallCSAtest(Router router, StopManager &sm, ConnectionManager&cm) {
+    int depStop = sm.getInternalID("U713Z102P");
+    int arrStop = sm.getInternalID("U462Z102P");
+    int gtfsTime = GTFSTimeToSecFast("07:30:00");
+
+
+    std::vector<connection> result = router.connectionScan(gtfsTime, depStop, arrStop , 10);
+
+    for (auto it = result.begin(); it != result.end(); it++) {
+        cm.printConnection(*it);
+    }
 }
 
 void setupConsoleEncoding() {
@@ -163,6 +178,12 @@ int main() {
         it++) {
         connectionManager.printConnection(*it);
     }*/
+
+    int stopCount = stopManager.stopsVector.size();
+    int tripCount = connectionManager.tripInternalToName.size();
+
+    Router router(connectionManager.connectionsVector, stopCount, tripCount);
+    
 
     return 0;
 
