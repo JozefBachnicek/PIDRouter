@@ -205,11 +205,15 @@ int main() {
 
     Router router(connectionManager.connectionsVector, stopCount, tripCount);
     
+    //Testing CSA - whether we get valid connection array
     //Strasnicka - Veleslavin
     smallCSAtest(router, stopManager, connectionManager, 
         "U713Z102P", "U462Z102P", "07:30:00");
 
     //Nadr. Holesovice - Andel/Na Knizeci
+    smallCSAtest(router, stopManager, connectionManager,
+        "U115Z102P","U462Z102P", "07:30:00");
+
 
     return 0;
 

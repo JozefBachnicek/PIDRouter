@@ -44,7 +44,7 @@ public:
 
     int parseAswPlatform(std::string stopId) {
         // Example cases: "U279Z101P", "U279Z101", "U279"
-        size_t zPos = stopId.find_first_of("ZV");
+        size_t zPos = stopId.find_first_of("ZVKS");
 
         if (zPos != std::string::npos && zPos + 1 < stopId.length()) {
             std::string platformPart = stopId.substr(zPos + 1);

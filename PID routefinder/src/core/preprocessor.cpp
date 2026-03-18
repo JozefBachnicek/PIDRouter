@@ -64,6 +64,8 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 
 		if (data.size() < 4) continue; //Invalid line
 
+
+
 		//File structure
 		//stop_id,stop_name,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,wheelchair_boarding,level_id,platform_code,asw_node_id,asw_stop_id,zone_region_type
 		std::string gtfsId(data[0]);
@@ -80,6 +82,8 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 
 		stringUtils.trim(gtfsId);
 		if (gtfsId.empty()) continue;
+
+		
 
 		int node = parser.parseAswNode(gtfsId);
 		int platform = parser.parseAswPlatform(gtfsId);
