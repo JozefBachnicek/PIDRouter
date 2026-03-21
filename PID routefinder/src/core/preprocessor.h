@@ -25,13 +25,14 @@ struct connection
 struct stop {
     int internalID = -1;
     int nodeID = -1;
-
+	std::string gtfsID;
+	std::string commonName;
     float lat = 0.0f;
     float lon = 0.0f;
 
-    std::string commonName;
+	std::string zoneID = "";
 
-    std::vector<std::string> platformGTFSIDs;
+	bool isPassenger = false;
 };
 
 class StopManager {
@@ -53,7 +54,7 @@ public:
 	std::unordered_map<std::string, int> gtfsToInternal;
 
 private:
-	void updateStop(int node, float lat, float lon, std::string gtfsID);
+	
 };
 
 class ConnectionManager {

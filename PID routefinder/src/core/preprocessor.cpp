@@ -7,33 +7,15 @@
 
 
 
-void StopManager::updateStop(int internal, float lat, float lon, std::string gtfsID) {
-	stop &st = stopsVector[internal];
 
-	st.platformGTFSIDs.push_back(gtfsID);
-
-	//Recalculate average location of stops
-	st.lat = ((st.platformGTFSIDs.size() - 1) * st.lat + lat) / st.platformGTFSIDs.size();
-	st.lon = ((st.platformGTFSIDs.size() - 1) * st.lon + lon) / st.platformGTFSIDs.size();
-
-}
 
 void StopManager::printStop(const stop& s) {
 	std::cout << "Name: " << s.commonName
 		<< " | InternalID: " << s.internalID
 		<< " | NodeID: " << s.nodeID
 		<< " | Pos: (" << s.lat << ", " << s.lon << ")"
-		<< "\nPlatforms: ";
-	
-	for (size_t i = 0; i < s.platformGTFSIDs.size(); i++) {
-		std::cout << s.platformGTFSIDs[i];
-		
-		if (i < s.platformGTFSIDs.size() - 1) {
-			std::cout << ", ";
-		}
-	}
+		<< " | ispassenger: " << ((s.isPassenger) ? "true" : "false") << std::endl;
 
-	std::cout << "\n" << std::string(30, '-') << std::endl;
 }
 
 int StopManager::getInternalID(std::string gtfsID) {
@@ -53,23 +35,31 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 	Parser parser;
 	StringUtils stringUtils;
 	
-	//Empty read first line, if empty, safely returnf
+	//Empty read header line
 	if (!std::getline(stopFile, line)) {
 		return;
 	}
-	while(getline(stopFile, line)) {
-		if (line.empty()) continue;
+
+	while (getline(stopFile, line)) {
+		if (line.empty()) continue; //Empty line is skipped
+
 		auto data = parser.parseCsvLine(line);
 		if (data.empty()) continue;
-
-		if (data.size() < 4) continue; //Invalid line
-
-
+		if (data.size() < 14) continue; //Invalid line, need to reach asw columns
 
 		//File structure
 		//stop_id,stop_name,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,wheelchair_boarding,level_id,platform_code,asw_node_id,asw_stop_id,zone_region_type
+		
+
+		//Id is mandatory
 		std::string gtfsId(data[0]);
+		stringUtils.trim(gtfsId);
+		if (gtfsId.empty()) continue;
+		
+		//Common name of the platform/point/whatever
 		std::string stopName(data[1]);
+		
+		//Parse lotitide longite - may be needed in future
 		float lat, lon;
 		try {
 			lat = std::stof(std::string(data[2]));
@@ -80,40 +70,54 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 			lon = -1;
 		}
 
-		stringUtils.trim(gtfsId);
-		if (gtfsId.empty()) continue;
+		//Pid zone app
+		std::string zoneID(data[4]);
+
+		//Not sure what stopurl is, skip it for now
+
+		//Location_type
+		//0 is a platform
+		//1 is a parent station
+		//2 is a entrance/exit point
+		//3 is a node (everything else)
+		//4 is a boarding area.
+		//For users, only 0 should be visible 
+
+		stop newStop;
+		newStop.gtfsID = gtfsId;
+		//Create an internal ID for the point
+		newStop.internalID = static_cast<int>(stopsVector.size());
+		gtfsToInternal[gtfsId] = newStop.internalID;
+		//data[6] = location type
+		//0 is a stop. 4 is a boarding area. Rest is not relevant
+		int locType = (data[6].empty()) ? 0 : std::stoi(std::string(data[6]));
+		if (locType != 0 && locType != 4) continue;
+
+		
+		
+		
 
 		
 
-		int node = parser.parseAswNode(gtfsId);
-		int platform = parser.parseAswPlatform(gtfsId);
-
-		auto it = nodeIdToInternalId.find(node);
-
-		//If nodeId to internal exists, update the stop object in stopsVector
-		if (it != nodeIdToInternalId.end()) {
-			int internal = nodeIdToInternalId[node];
-			updateStop(internal, lat, lon, gtfsId);
-			gtfsToInternal[gtfsId] = internal;
-
-			//debug print the updated stop
-			//printStop(stopsVector[internal]);
-			continue;
+		try {
+			//data[11] is asw index for nodeID
+			newStop.nodeID = std::stoi(std::string(data[11]));
 		}
-
+		catch (...) {
+			newStop.nodeID = -1;
+		}
+		//data[13] is zone type, from prague gtfs spec, if 0, not for passengers		
+		newStop.isPassenger = (data[13] != "0");
 		//New stop has to be created
-		stop newStop;
-		newStop.nodeID = node;
+		
+		
 		newStop.commonName = stopName;
-		newStop.internalID = static_cast<int>(stopsVector.size());
-		nodeIdToInternalId[node] = newStop.internalID;
+		
+		
 		stopsVector.push_back(newStop);
 
-		//Update the new stop
-		updateStop(newStop.internalID, lat, lon, gtfsId);
-
 		//Debug print the stop again
-		//printStop(stopsVector[newStop.internalID]);
+		printStop(stopsVector[newStop.internalID]);
 	}	
 }
 
