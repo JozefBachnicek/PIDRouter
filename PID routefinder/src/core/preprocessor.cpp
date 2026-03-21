@@ -10,11 +10,15 @@
 
 
 void StopManager::printStop(const stop& s) {
+	//Old version for the old stop struct (less data), is backwards compatible
 	std::cout << "Name: " << s.commonName
 		<< " | InternalID: " << s.internalID
+		<< " | GTFSID: " << s.gtfsID
 		<< " | NodeID: " << s.nodeID
-		<< " | Pos: (" << s.lat << ", " << s.lon << ")"
-		<< " | ispassenger: " << ((s.isPassenger) ? "true" : "false") << std::endl;
+		<< " | ispassenger: " << ((s.isPassenger) ? "true" : "false") 
+		<< " " << s.locationType <<
+		
+		std::endl;
 
 }
 
@@ -49,16 +53,18 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 
 		//File structure
 		//stop_id,stop_name,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,wheelchair_boarding,level_id,platform_code,asw_node_id,asw_stop_id,zone_region_type
-		
+
+		stop newStop;
 
 		//Id is mandatory
 		std::string gtfsId(data[0]);
 		stringUtils.trim(gtfsId);
 		if (gtfsId.empty()) continue;
-		
+		newStop.gtfsID = gtfsId;
+
 		//Common name of the platform/point/whatever
-		std::string stopName(data[1]);
-		
+		newStop.commonName = data[1];
+
 		//Parse lotitide longite - may be needed in future
 		float lat, lon;
 		try {
@@ -69,35 +75,55 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 			lat = -1; //Preemptively both are invalid
 			lon = -1;
 		}
+		newStop.lat = lat;
+		newStop.lon = lon;
 
-		//Pid zone app
-		std::string zoneID(data[4]);
+		//Pid zone number/character 
+		newStop.zoneID = data[4];
 
 		//Not sure what stopurl is, skip it for now
 
-		//Location_type
+		/*Location_type, or data[6]
 		//0 is a platform
 		//1 is a parent station
 		//2 is a entrance/exit point
-		//3 is a node (everything else)
+		//3 is a node for pathways (everything else)
 		//4 is a boarding area.
-		//For users, only 0 should be visible 
+		//For users, only 0 should be visible
+		//In data, only 0 should have an entry in stopsVector
+		//No cuurent use for 1, and 2/3/4 could be added to support pathways better
+		//Pathways - footmaps for metro stops - to be implemented very late in dev
+		*/
 
-		stop newStop;
-		newStop.gtfsID = gtfsId;
-		//Create an internal ID for the point
-		newStop.internalID = static_cast<int>(stopsVector.size());
-		gtfsToInternal[gtfsId] = newStop.internalID;
-		//data[6] = location type
-		//0 is a stop. 4 is a boarding area. Rest is not relevant
-		int locType = (data[6].empty()) ? 0 : std::stoi(std::string(data[6]));
-		if (locType != 0 && locType != 4) continue;
+		newStop.locationType = std::stoi(std::string(data[6]));
+		if (newStop.locationType != 0) {
+			/*Parent station - parent logic to be implemented if needed
+			//Basically, Mustek is parent station for both Mustek and
+			//Vaclavske Namesti, yet both can be looked up separately
+			//For now, I stick to grouping by nodeID (which usually work the same)
+			//As a result, skip those without adding the new stop*/
+			/*Entry/Exit point, nodes, boarding etc.
+			If I would navigate user out of metro etc.
+			Not used in current version, and since no connection leads there
+			it should not be saved in the stopsVector*/
+			continue;
+		}
 
-		
-		
-		
 
-		
+		//All the remaining should be added
+
+
+
+		//data[7] Parent station - save the id only
+		//Todo
+
+		//data[8] wheelchair boarding
+		//Todo
+
+		//data[9] levelID - todo
+
+		//data[10] platform name 
+		newStop.platformCode = data[10];
 
 		try {
 			//data[11] is asw index for nodeID
@@ -106,13 +132,21 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 		catch (...) {
 			newStop.nodeID = -1;
 		}
+		try {
+			newStop.platformID = std::stoi(std::string(data[12]));
+		}
+		catch (...) {
+			newStop.nodeID = -1;
+		}
+
 		//data[13] is zone type, from prague gtfs spec, if 0, not for passengers		
-		newStop.isPassenger = (data[13] != "0");
+		newStop.isPassenger = (data[13] != "0" || data[13] != "");
+		
+		
 		//New stop has to be created
-		
-		
-		newStop.commonName = stopName;
-		
+		//Create an internal ID for the point
+		newStop.internalID = static_cast<int>(stopsVector.size());
+		gtfsToInternal[gtfsId] = newStop.internalID;
 		
 		stopsVector.push_back(newStop);
 

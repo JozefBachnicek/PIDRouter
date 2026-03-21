@@ -23,17 +23,31 @@ struct connection
 #pragma pack(pop)
 
 struct stop {
-    int internalID = -1;
-    int nodeID = -1;
-	std::string gtfsID;
+    //Identification
+	int internalID = -1;  //Int id of the stop
+	std::string gtfsID;  //gftsID from stops.txt
+	int nodeID = -1;	//asw nodeID, aka "large stop"
+	int platformID = -1;  //asw platform ID, aka "the exact platform"
+	
+	//Metadata / for UI
 	std::string commonName;
+	std::string platformCode;
+	int locationType = 0;
+
+	//Flags about stop
+	bool isPassenger = false;
+	bool wheelchair = false;
+
+	//Localisation
     float lat = 0.0f;
     float lon = 0.0f;
-
 	std::string zoneID = "";
-
-	bool isPassenger = false;
+	
+	//May be useful in future, currently not managed
+	int parentStationID = -1; //The GTFS id of parent station
+	int levelID = -1;         //Floor index
 };
+
 
 class StopManager {
 
@@ -43,11 +57,7 @@ public:
 
 	int getInternalID(std::string gtfsID);
 
-	void getStop(int internalID);
-
 	void printStop(const stop & s);
-
-	std::vector<stop> search(std::string searchstring);
 
 	std::vector<stop> stopsVector;
 	std::map<int, int> nodeIdToInternalId;
