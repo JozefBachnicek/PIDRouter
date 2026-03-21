@@ -94,8 +94,12 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 		//No cuurent use for 1, and 2/3/4 could be added to support pathways better
 		//Pathways - footmaps for metro stops - to be implemented very late in dev
 		*/
-
-		newStop.locationType = std::stoi(std::string(data[6]));
+		
+		try {
+			if (!data[6].empty()) newStop.locationType = std::stoi(std::string(data[6]));
+		}
+		catch (...) {newStop.locationType = 0; }
+		
 		if (newStop.locationType != 0) {
 			/*Parent station - parent logic to be implemented if needed
 			//Basically, Mustek is parent station for both Mustek and
@@ -136,11 +140,11 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 			newStop.platformID = std::stoi(std::string(data[12]));
 		}
 		catch (...) {
-			newStop.nodeID = -1;
+			newStop.platformID = -1;
 		}
 
 		//data[13] is zone type, from prague gtfs spec, if 0, not for passengers		
-		newStop.isPassenger = (data[13] != "0" || data[13] != "");
+		newStop.isPassenger = (data[13] != "0" && data[13] != "");
 		
 		
 		//New stop has to be created
