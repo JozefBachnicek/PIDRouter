@@ -1,9 +1,5 @@
 #include "preprocessor.h"
-#include <string>
-#include <string_view>
-#include <filesystem>
-#include "utils/parserUtils.h"
-#include "utils/timeutils.h"
+
 
 
 
@@ -31,8 +27,10 @@ int StopManager::getInternalID(std::string gtfsID) {
 	}
 
 	//No internal found, nothing to do
-	return -1;
+	std::cout << gtfsID << " wasnt found" << std::endl;
+	return -2;
 }
+
 
 void StopManager::loadStops(std::ifstream& stopFile) {
 	std::string line;
@@ -155,7 +153,7 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 		stopsVector.push_back(newStop);
 
 		//Debug print the stop again
-		printStop(stopsVector[newStop.internalID]);
+		//printStop(stopsVector[newStop.internalID]);
 	}	
 }
 
@@ -177,8 +175,11 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 	//Pointer at the trip Im in (for quicker compares)
 	std::string_view lastTripIdView;
 
+	//Stores the previous trip
 	int lastStopInternal = -1;
 	int lastDepartureTime = -1;
+
+	//Stores the now read trip
 	int currentTripInternalId = -1;
 	int tripCounter = 0;
 
@@ -191,6 +192,8 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 	//The file has ~1,6M lines, trips roughly 80000
 	connectionsVector.reserve(1600000);
 	tripInternalToName.reserve(100000);
+	
+	//Loading line by line, connection is between two lines itself (skipping technical points)
 	while (std::getline(file, line)) {
 		if (line.empty()) continue;
 
@@ -201,14 +204,27 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 
 		std::string_view tripIdView = fields[0];
 
+		//Parse time
+		int arrTime = GTFSTimeToSecFast(std::string(fields[1]));
+		int depTime = GTFSTimeToSecFast(std::string(fields[2]));
+
+		//Get the internal Stop ID
+		std::string stopGtfsString(fields[3]);
+		int stopIdx = sm.getInternalID(stopGtfsString);
+
+		if (stopIdx == -2) {
+			continue;
+		}
+
 		if (tripIdView != lastTripIdView) {
-			// 1. Check the map using the string_view first (C++20 heterogeneous lookup)
-			// If not C++20, we convert to string for the lookup
+			//We changed the trip, no connection created?, update stuff
+
 			std::string tempId(tripIdView);
 			auto it = tripMap.find(tempId);
 
+			//Should be sorted, so else shouldnt happen should be obsolete, but better safe than sorry
 			if (it == tripMap.end()) {
-				//New trip - nove it to storage
+				//New trip what we havent seen - nove it to storage
 				int newId = tripCounter++;
 				tripMap[tempId] = newId;
 				tripInternalToName.push_back(std::move(tempId));
@@ -218,24 +234,14 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 			else {
 				currentTripInternalId = it->second;
 			}
-			lastTripIdView = tripInternalToName[currentTripInternalId];
 
-			lastStopInternal = -1;
+			lastTripIdView = tripInternalToName[currentTripInternalId];
+			lastStopInternal = -1;			
 		}
 
-		//Parse time
-		int arrTime = GTFSTimeToSecFast(std::string(fields[1]));
-		int depTime = GTFSTimeToSecFast(std::string(fields[2]));
-
-		//Get the internal Stop ID
-		std::string stopGtfsString(fields[3]);
-		int stopIdx = sm.getInternalID(stopGtfsString);
-
 		if (stopIdx == -1) {
-			// This stop wasn't found in stops.txt! (Missing data or GTFS mismatch).
-			// We must break the trip continuity so we don't draw a connection to the void.
-			lastStopInternal = -1;
 			continue;
+			//Current stop is a technical one only, the next line will have it covered
 		}
 
 		//Create a connection from departure from previous to arrival to current

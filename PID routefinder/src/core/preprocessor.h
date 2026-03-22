@@ -7,8 +7,12 @@
 #include<map>
 
 #include <string>
+#include <string_view>
 #include <vector>
 #include <iostream>
+
+#include "utils/parserUtils.h"
+#include "utils/timeutils.h"
 
 #pragma pack(push, 1)
 struct connection
@@ -52,10 +56,11 @@ struct stop {
 class StopManager {
 
 public:
-	
+
 	void loadStops(std::ifstream& stopFile);
 
 	int getInternalID(std::string gtfsID);
+
 
 	void printStop(const stop & s);
 
