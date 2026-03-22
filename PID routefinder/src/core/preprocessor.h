@@ -68,6 +68,8 @@ public:
 	std::map<int, int> nodeIdToInternalId;
 	std::unordered_map<std::string, int> gtfsToInternal;
 
+	std::vector<std::vector<int>> nodeToPlatforms;
+
 private:
 	
 };

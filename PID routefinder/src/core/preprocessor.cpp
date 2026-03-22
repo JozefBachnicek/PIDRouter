@@ -151,6 +151,12 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 		gtfsToInternal[gtfsId] = newStop.internalID;
 		
 		stopsVector.push_back(newStop);
+		if (newStop.nodeID >= 0) {
+			if (newStop.nodeID >= nodeToPlatforms.size()) {
+				nodeToPlatforms.resize(newStop.nodeID + 1);
+			}
+			nodeToPlatforms[newStop.nodeID].push_back(newStop.internalID);
+		}
 
 		//Debug print the stop again
 		//printStop(stopsVector[newStop.internalID]);
