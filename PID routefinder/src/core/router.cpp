@@ -18,28 +18,38 @@ std::vector<connection> Router::connectionScan(
     int depTime, int depStopID, int arrStopID, int userTransferCount) {
 
     int INF = 1e8;
+    //Upper bound for transfer count (either user or our limit)
     int maxTransferCount = (userTransferCount < TRANSFER_DEFAULT) ? (userTransferCount) : (TRANSFER_DEFAULT);
+    //All transfer counts + 1 (0 transfers)
     int stopOptions = maxTransferCount + 1;
 
     //Reset and prepare vectors for this specific search
-    stopArTime.assign(stopOptions* stopCount, INF);
-    stopArConn.assign(stopOptions* stopCount, -1);
+    stopArTime.assign(stopCount, std::vector<int>(stopOptions, INF));
+    stopArConn.assign(stopCount, std::vector<int>(stopOptions, -1));
+
     tripsBoarded.assign(tripCount, INF);
 
+    //The final result
     std::vector<connection> resultJourney;
 
     try {
-        //Init at the start stop
-        stopArTime[(depStopID * stopOptions) + 0] = depTime;
-
+        //Init all platforms at the start stop
+        int startNode = sm.stopsVector[depStopID].nodeID;
+        int endNode = sm.stopsVector[arrStopID].nodeID;
+        for (int platformId : sm.nodeToPlatforms[startNode]) {
+            stopArTime[platformId][0] = depTime;
+        }
+       
         //The CSA itself
         for (int i = 0; i < connectionsVector.size(); ++i) {
             //Current connection
             const auto& conn = connectionsVector[i];
 
-            //Skip all the way to the start querry
+            //If connection is too soon, just skip it
             if (conn.departureTime < depTime) continue;
 
+
+            // Some ai stuff for debug 
             // Diagnostic check: Are the GTFS IDs somehow larger than our sizes?
             if (conn.tripID >= tripCount || conn.arrivalStopID >= stopCount || conn.departureStopID >= stopCount) {
                 std::cout << "\n[DATA CORRUPTION CAUGHT] Connection " << i
@@ -48,61 +58,102 @@ std::vector<connection> Router::connectionScan(
                 continue; // Skip the bad data so we don't crash
             }
 
-            //Number of transfers for the current tested connection
-            int currentTripT = tripsBoarded[conn.tripID];
 
-            if (currentTripT <= maxTransferCount) {
+            //Number of transfers to reach the current tested connection
+            int currTripTransferCount = tripsBoarded[conn.tripID];
+
+            if (currTripTransferCount <= maxTransferCount) {
             //We can board the connection with no change to transf. count
-                int arrivalIdx = conn.arrivalStopID * stopOptions + currentTripT;
-                if (conn.arrivalTime < stopArTime[arrivalIdx]){
-                    stopArTime[arrivalIdx] = conn.arrivalTime;
-                    stopArConn[arrivalIdx] = i;
+            //Default value is INF, so we can only board it if we have could board it before
+
+                //Can we reach the platform sooner than before?
+                if (conn.arrivalTime < stopArTime[conn.arrivalStopID][currTripTransferCount]) {
+                    //Update arrival time and the connection we arrived by
+                    stopArTime[conn.arrivalStopID][currTripTransferCount] = conn.arrivalTime;
+                    stopArConn[conn.arrivalStopID][currTripTransferCount] = i;
                 }
             }
 
+            //At departure stop, can we tranfer to this trip?
+            //For now, use only this constant
             int transferPenalty = 120;
-            for (int k = 0; k < maxTransferCount; k++) {
-                int depIdx = conn.departureStopID * stopOptions + k;
-                int arrivalAtDep = stopArTime[depIdx];
+            
+            //Later, in transfers.txt is a better value for some stations to extract
+            //Later, some estimate can be made whether we are on the same platform etc. etc.
+            //Far later, pathways.txt can be used for metro stations
 
-                if (arrivalAtDep + transferPenalty <= conn.departureTime) {
-                    int newTransferC = k + 1;
+            //We check every transfer count we can be it
+            for (int tCount = 0; tCount < maxTransferCount; tCount++) {
+                bool canBoard = false;
+
+                int depNode = sm.stopsVector[conn.departureStopID].nodeID;
+
+                if (depNode != -1) {
+                    for (int platformID : sm.nodeToPlatforms[depNode]) {
+                        int arrivalAtHubPlatform = stopArTime[platformID][tCount];
+
+                        if (arrivalAtHubPlatform + transferPenalty <= conn.departureTime) {
+                            canBoard = true;
+                            break; //We found a way to catch this connection
+                        }
+                    }
+                }
+                else {
+                    if (stopArTime[conn.departureStopID][tCount] + transferPenalty <= conn.departureTime) {
+                        canBoard = true;
+                    }
+                }
+
+                if (canBoard) {
+                    int newTransferC = tCount + 1; //Add the new transfer
 
                     if (newTransferC < tripsBoarded[conn.tripID]) {
+                        //If we improved the transfer count to get to the trip
                         tripsBoarded[conn.tripID] = newTransferC;
                     }
 
-                    int arrIdx = conn.arrivalStopID * stopOptions + newTransferC;
-                    if (conn.arrivalTime < stopArTime[arrIdx]) {
-                        stopArTime[arrIdx] = conn.arrivalTime;
-                        stopArConn[arrIdx] = i;
+                    //We update the arrival stop (if needed)
+                    if (conn.arrivalTime < stopArTime[conn.arrivalStopID][newTransferC]) {
+                        stopArTime[conn.arrivalStopID][newTransferC] = conn.arrivalTime;
+                        stopArConn[conn.arrivalStopID][newTransferC] = i;
                     }
+                }
+
+            }
+        }
+
+        //Select the best arrival to any platform of the stop
+        int bestTime = INF;
+        int bestTransferK = -1;
+        int bestPlatform = -1;
+        //Check every platform at the destination
+        for (int platformID : sm.nodeToPlatforms[endNode]) {
+            for (int tCount = 0; tCount <= maxTransferCount; tCount++) {
+                if (stopArTime[platformID][tCount] < bestTime) {
+                    bestTime = stopArTime[platformID][tCount];
+                    bestTransferK = tCount;
+                    bestPlatform = platformID; //Save the exact platform we arrived at
                 }
             }
         }
 
-        // Select Best Arrival
-        int bestTime = INF;
-        int bestTransferK = -1;
-        for (int k = 0; k <= maxTransferCount; k++) {
-            int currStopInd = arrStopID * stopOptions + k;
-            if (stopArTime[currStopInd] < bestTime) {
-                bestTime = stopArTime[currStopInd];
-                bestTransferK = k;
-            }
+
+        //Nothing was found, no way to get from A to B, return empty
+        if (bestTime == INF) {
+            std::cout << "Nothing was found" <<std::endl;
+            return resultJourney;
         }
 
-        if (bestTime == INF) return resultJourney;
+        //Backtracking
 
-        // Backtracking
         int currentStop = arrStopID;
         int currentK = bestTransferK;
 
-        while (currentStop != depStopID) {
-            int currentIdx = (currentStop * stopOptions) + currentK;
-            int connIdx = stopArConn[currentIdx];
+        /*while (currentStop != depStopID) {
+            
+            int connIdx = stopArConn[currentStop][currentK];
 
-            if (connIdx == -1) break;
+            if (connIdx == -1) break; //We arrived at the arrival stop
 
             const auto& c = connectionsVector[connIdx];
             resultJourney.push_back(c);
@@ -113,20 +164,66 @@ std::vector<connection> Router::connectionScan(
                 const auto& nextSegmentInPath = resultJourney[resultJourney.size() - 2];
 
                 if (c.tripID == nextSegmentInPath.tripID) {
-                    //Stay-on logic
+                    //Stay-on trip logic (nothing needed so far)
                 }
                 else {
                     if (currentK > 0) currentK--;
                 }
             }
             currentStop = prevStop;
+        }*/
+        while (true) {
+            //If we reached the starting node, we are done
+            if (sm.stopsVector[currentStop].nodeID == sm.stopsVector[depStopID].nodeID) {
+                break;
+            }
+
+            int connIdx = stopArConn[currentStop][currentK];
+            if (connIdx == -1) break;
+
+            const auto& c = connectionsVector[connIdx];
+            resultJourney.push_back(c);
+
+            int prevStop = c.departureStopID; //Platform where current connection departed
+
+            //Did we stay on the same trip?
+            int potentialPrevConnIdx = stopArConn[prevStop][currentK];
+            if (potentialPrevConnIdx != -1 && connectionsVector[potentialPrevConnIdx].tripID == c.tripID) {
+                //We stayed on the vehicle. 
+                currentStop = prevStop;
+            }
+            //If not, we must have transferred at this node
+            else if (currentK > 0) {
+                int prevNode = sm.stopsVector[prevStop].nodeID;
+                bool foundTransfer = false;
+
+                //Find WHICH platform brought us to this node in time
+                for (int platformID : sm.nodeToPlatforms[prevNode]) {
+                    if (stopArTime[platformID][currentK - 1] + 120 <= c.departureTime) {
+                        currentK--;
+                        currentStop = platformID;
+                        foundTransfer = true;
+                        break;
+                    }
+                }
+
+                if (!foundTransfer) {
+                    currentStop = prevStop; //Failsafe
+                }
+            }
+            else {
+                currentStop = prevStop; //Start of journey
+            }
+
+            if (resultJourney.size() > 1000) break; //Safety to avoind infinite loops
         }
 
-        std::reverse(resultJourney.begin(), resultJourney.end());
+        std::reverse(resultJourney.begin(), resultJourney.end()); //Un-backtrack the journey
         return resultJourney;
 
     }
     catch (const std::out_of_range& e) {
+        //Some ai made debugging (had issues with ugly crashes)
         // THIS WILL CATCH THE EXACT CRASH POINT
         std::cerr << "\n[CRITICAL ERROR] std::out_of_range CAUGHT in connectionScan!" << std::endl;
         std::cerr << "Exception Message: " << e.what() << std::endl;

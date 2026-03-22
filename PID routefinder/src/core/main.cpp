@@ -69,10 +69,10 @@ int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolder
     return 0;
 }
 
-void smallCSAtest(Router &router, StopManager &sm, ConnectionManager&cm, 
+void smallCSAtest(Router& router, StopManager& sm, ConnectionManager& cm,
     std::string depStopGTFS, std::string arrStopGTFS, std::string time) {
-    
-    
+
+
     int depStop = sm.getInternalID(depStopGTFS);
     int arrStop = sm.getInternalID(arrStopGTFS);
     int gtfsTime = GTFSTimeToSecFast(time);
@@ -88,10 +88,9 @@ void smallCSAtest(Router &router, StopManager &sm, ConnectionManager&cm,
         std::cerr << "CRITICAL ERROR: Connections or Trips data is empty!" << std::endl;
         return;
     }
+
+    std::cout << sm.stopsVector[depStop].commonName << sm.stopsVector[arrStop].commonName << std::endl;
     
-
-    std::cout << (depStop) << "," << arrStop << std::endl;
-
     std::vector<connection> result = router.connectionScan(gtfsTime, depStop, arrStop , 10);
 
     for (auto it = result.begin(); it != result.end(); it++) {
@@ -203,16 +202,26 @@ int main() {
     int stopCount = stopManager.stopsVector.size();
     int tripCount = connectionManager.tripInternalToName.size();
 
-    Router router(connectionManager.connectionsVector, stopCount, tripCount);
+    Router router(connectionManager.connectionsVector, stopCount, tripCount, stopManager);
     
     //Testing CSA - whether we get valid connection array
+    
+    
     //Strasnicka - Veleslavin
-    smallCSAtest(router, stopManager, connectionManager, 
+    smallCSAtest(router, stopManager, connectionManager,
         "U713Z102P", "U462Z102P", "07:30:00");
 
-    //Nadr. Holesovice - Andel/Na Knizeci
+    //Nadr. Holesovice - Veleslavin
     smallCSAtest(router, stopManager, connectionManager,
-        "U115Z102P","U462Z102P", "07:30:00");
+        "U115Z8P", "U462Z102P", "07:30:00");
+
+    //Pelc - Sprava socialniho zabez
+    smallCSAtest(router, stopManager, connectionManager,
+        "U536Z3P", "U817Z1P", "19:30:00");
+
+    
+
+    
 
 
     return 0;
