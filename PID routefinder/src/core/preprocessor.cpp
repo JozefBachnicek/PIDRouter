@@ -63,15 +63,17 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 		//Common name of the platform/point/whatever
 		newStop.commonName = data[1];
 
-		//Parse lotitide longite - may be needed in future
-		float lat, lon;
-		try {
-			lat = std::stof(std::string(data[2]));
-			lon = std::stof(std::string(data[3]));
-		}
-		catch (...) {
-			lat = -1; //Preemptively both are invalid
-			lon = -1;
+		//Parse latitude longitude 
+		float lat = -1.0f, lon = -1.0f;
+		if (!data[2].empty() && !data[3].empty()) {
+			try {
+				lat = std::stof(std::string(data[2]));
+				lon = std::stof(std::string(data[3]));
+			}
+			catch (...) {
+				lat = -1.0f;
+				lon = -1.0f;
+			}
 		}
 		newStop.lat = lat;
 		newStop.lon = lon;
@@ -129,13 +131,13 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 
 		try {
 			//data[11] is asw index for nodeID
-			newStop.nodeID = std::stoi(std::string(data[11]));
+			if (!data[11].empty()) newStop.nodeID = std::stoi(std::string(data[11]));
 		}
 		catch (...) {
 			newStop.nodeID = -1;
 		}
 		try {
-			newStop.platformID = std::stoi(std::string(data[12]));
+			if (!data[11].empty()) newStop.platformID = std::stoi(std::string(data[12]));
 		}
 		catch (...) {
 			newStop.platformID = -1;
@@ -160,7 +162,20 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 
 		//Debug print the stop again
 		//printStop(stopsVector[newStop.internalID]);
+		/*if (newStop.nodeID < 0) {
+			printStop(stopsVector[newStop.internalID]);
+		}*/
 	}	
+
+	//At last, create nodeIDs for technical points (those have none)
+	for (auto& s : stopsVector) { 
+		if (s.nodeID < 0) {
+			s.nodeID = nodeToPlatforms.size();
+			nodeToPlatforms.resize(s.nodeID + 1);
+			nodeToPlatforms[s.nodeID].push_back(s.internalID);
+		}
+	}
+
 }
 
 void ConnectionManager::printConnection(connection con) {
@@ -218,8 +233,17 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 		std::string stopGtfsString(fields[3]);
 		int stopIdx = sm.getInternalID(stopGtfsString);
 
-		if (stopIdx == -2) {
+		std::string_view pickupType = fields[6];
+		std::string_view dropOffType = fields[7];
+		bool canPickup = (pickupType != "1");
+		bool canDropOff = (dropOffType != "1");
+
+		// If it is strictly a technical pass-through point, skip it
+		if (!canPickup && !canDropOff) {
 			continue;
+		}
+		if (stopIdx == -2) {
+			throw ("reading internal that doesnt exist");
 		}
 
 		if (tripIdView != lastTripIdView) {

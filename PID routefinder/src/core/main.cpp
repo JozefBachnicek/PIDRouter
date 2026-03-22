@@ -219,7 +219,10 @@ int main() {
     smallCSAtest(router, stopManager, connectionManager,
         "U536Z3P", "U817Z1P", "19:30:00");
 
+    //Praha hl.n - Kolín
     
+    smallCSAtest(router, stopManager, connectionManager,
+        "U142Z301", "U2816Z301", "7:30:00");
 
     
 
