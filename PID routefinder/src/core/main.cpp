@@ -1,15 +1,14 @@
 ﻿#include "DataHandler.h"
 #include "ProjectPaths.h"
 #include <iostream>
-#include <SFML/Graphics.hpp>
-#include <imgui.h>
-#include <imgui-SFML.h>
+
 #include <cpr/cpr.h>
 #include <filesystem>
 
 #include "preprocessor.h"
 #include "router.h"
 #include "utils/timeutils.h"
+#include "UI/appUI.h"
 
 /*void testSetup() {
     //Old code from tech demo, not used in practice
@@ -108,8 +107,12 @@ void setupConsoleEncoding() {
 #endif
 }
 
+
 int main() {
+    //So win- console handles UTF-8 for debug stuff
     setupConsoleEncoding();
+
+    //Preprocessing
 
     //Create all the needed paths for the project
     auto dataPath = Project::GetDataPath();
@@ -169,6 +172,7 @@ int main() {
             if (!connectionsStream.is_open()) {
                 throw std::runtime_error("Could not open stop_times.txt at path: " + stopTimesFile.string());
             }
+            std::cout << "Loading connection, this may take a while" << std::endl;
             connectionManager.loadConnections(connectionsStream, stopManager);
             connectionsStream.close();
         }
@@ -192,18 +196,14 @@ int main() {
 
     }
     std::cout << "Connections successfully loaded" << std::endl;
-    /* debug connections
-    for (auto it = connectionManager.connectionsVector.begin();
-        it != connectionManager.connectionsVector.begin()+1000;
-        it++) {
-        connectionManager.printConnection(*it);
-    }*/
+
 
     int stopCount = stopManager.stopsVector.size();
     int tripCount = connectionManager.tripInternalToName.size();
 
     Router router(connectionManager.connectionsVector, stopCount, tripCount, stopManager);
     
+    /*
     //Testing CSA - whether we get valid connection array
     
     
@@ -220,15 +220,19 @@ int main() {
         "U536Z3P", "U817Z1P", "19:30:00");
 
     //Praha hl.n - Kolín
-    
     smallCSAtest(router, stopManager, connectionManager,
         "U142Z301", "U2816Z301", "7:30:00");
+        */
 
     
+    //------------------------------------------------------------------------------
+    //UI stuff
 
+    AppUI ui(router, stopManager);
+
+    std::cout << "Starting UI..." << std::endl;
+    ui.run();
 
     return 0;
-
-
 }
 

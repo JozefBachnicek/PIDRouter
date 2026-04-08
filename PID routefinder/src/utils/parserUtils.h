@@ -2,9 +2,11 @@
 #define PARSERUTILS_H
 
 #include <string>
+#include <string_view>
 #include <vector>
 #include <sstream>
 #include <unordered_map>
+#include <istream>
 
 class Parser {
 public:
@@ -73,30 +75,24 @@ private:
         }
         return field;
     }
-
-    
-
-	
 };
-
 
 class StringUtils {
 public:
+    inline static const std::unordered_map<std::string, std::string> translationTable = {
+        {"Á","a"}, {"á","a"}, {"Č","c"}, {"č","c"}, {"Ď","d"}, {"ď","d"},
+        {"É","e"}, {"é","e"}, {"Ě","e"}, {"ě","e"}, {"Í","i"}, {"í","i"},
+        {"Ň","n"}, {"ň","n"}, {"Ó","o"}, {"ó","o"}, {"Ř","r"}, {"ř","r"},
+        {"Š","s"}, {"š","s"}, {"Ť","t"}, {"ť","t"}, {"Ú","u"}, {"ú","u"},
+        {"Ů","u"}, {"ů","u"}, {"Ý","y"}, {"ý","y"}, {"Ž","z"}, {"ž","z"},
+        {"Ĺ","l"}, {"ĺ","l"}, {"Ľ","l"}, {"ľ","l"}, {"Ŕ","r"}, {"ŕ","r"},
+        {"Ä","a"}, {"ä","a"}, {"Ö","o"}, {"ö","o"}, {"Ü","u"}, {"ü","u"}, {"ß","ss"}
+    };
+
     static std::string normalizeStream(std::istream& is) {
         std::string result;
         char c;
         bool inQuotes = false;
-
-        // Translation map for search-ready ASCII
-        static const std::unordered_map<std::string, std::string> translationTable = {
-            {"Á","a"}, {"á","a"}, {"Č","c"}, {"č","c"}, {"Ď","d"}, {"ď","d"},
-            {"É","e"}, {"é","e"}, {"Ě","e"}, {"ě","e"}, {"Í","i"}, {"í","i"},
-            {"Ň","n"}, {"ň","n"}, {"Ó","o"}, {"ó","o"}, {"Ř","r"}, {"ř","r"},
-            {"Š","s"}, {"š","s"}, {"Ť","t"}, {"ť","t"}, {"Ú","u"}, {"ú","u"},
-            {"Ů","u"}, {"ů","u"}, {"Ý","y"}, {"ý","y"}, {"Ž","z"}, {"ž","z"},
-            {"Ĺ","l"}, {"ĺ","l"}, {"Ľ","l"}, {"ľ","l"}, {"Ŕ","r"}, {"ŕ","r"},
-            {"Ä","a"}, {"ä","a"}, {"Ö","o"}, {"ö","o"}, {"Ü","u"}, {"ü","u"}, {"ß","ss"}
-        };
 
         while (is.get(c)) {
             unsigned char uc = static_cast<unsigned char>(c);
@@ -143,8 +139,59 @@ public:
             }
         }
         return result;
-    
-	}
+    }
+
+    static std::string normalizeString(const std::string& input) {
+        std::string result;
+        bool inQuotes = false;
+
+        for (size_t i = 0; i < input.length(); ++i) {
+            char c = input[i];
+            unsigned char uc = static_cast<unsigned char>(c);
+
+            // 1. Structural/CSV logic
+            if (c == '"') { inQuotes = !inQuotes; continue; }
+            if (c == ',' && !inQuotes) break;
+            if (c == '\n' || c == '\r') break;
+
+            // 2. Standard ASCII (0-127)
+            if (uc < 128) {
+                if (uc >= 'A' && uc <= 'Z') {
+                    result += static_cast<char>(uc + 32); // Lowercase
+                }
+                else {
+                    result += c;
+                }
+            }
+            // 3. Multi-byte (UTF-8) logic
+            else if (uc >= 0xC0) {
+                std::string multiByte;
+                multiByte += c;
+
+                // Determine how many extra bytes to grab based on the lead byte
+                int extraBytes = 0;
+                if (uc >= 0xC0 && uc <= 0xDF) extraBytes = 1;      // 2-byte sequence
+                else if (uc >= 0xE0 && uc <= 0xEF) extraBytes = 2; // 3-byte sequence
+                else if (uc >= 0xF0 && uc <= 0xF7) extraBytes = 3; // 4-byte sequence
+
+                // Grab the bytes from the string, ensuring we don't go out of bounds
+                for (int j = 0; j < extraBytes && (i + 1) < input.length(); ++j) {
+                    multiByte += input[++i];
+                }
+
+                if (translationTable.count(multiByte)) {
+                    result += translationTable.at(multiByte);
+                }
+                else {
+                    result += multiByte;
+                }
+            }
+            else {
+                result += c;
+            }
+        }
+        return result;
+    }
 
     static void trim(std::string& s) {
         const char* ws = " \t\n\r\"";

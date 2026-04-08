@@ -8,6 +8,4 @@
 std::string removeQuotes(std::string& original);
 
 int GTFSTimeToSecFast(const std::string& s);
-
-
 #endif
