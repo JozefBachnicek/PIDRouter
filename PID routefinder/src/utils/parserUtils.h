@@ -109,18 +109,18 @@ public:
             //Everything that is in ascii to 127
             if (uc < 128) {
                 if (uc >= 'A' && uc <= 'Z') {
-                    result += static_cast<char>(uc + 32); // Lowercase
+                    result += static_cast<char>(uc + 32); //Change to lowercase
                 }
                 else {
                     result += c; //Keeps everything non-upper as is
                 }
             }
 
-            // 3. Multi-byte Czech/German/Slovak (ASCII 128+)
+            //Multi-byte Czech/German/Slovak (ASCII 128+)
             else if (uc >= 0xC0) {
                 std::string multiByte;
                 multiByte += c;
-                // Peak and grab the rest of the UTF-8 sequence (usually 1 more byte for Czech/German)
+                //Peek and grab the rest of the UTF-8 sequence (usually 1 more byte for Czech/German)
                 if (uc >= 0xC0 && uc <= 0xDF) {
                     multiByte += (char)is.get();
                 }
@@ -133,8 +133,8 @@ public:
                     result += translationTable.at(multiByte);
                 }
                 else {
-                    // If not in table, we keep it or discard it
-                    // For searchName, we usually want to keep it or lowercase it
+                    //If not in table, we keep it or discard it
+                    //For searchName, we usually want to keep it or lowercase it
                     result += multiByte;
                 }
             }
@@ -153,12 +153,12 @@ public:
             char c = input[i];
             unsigned char uc = static_cast<unsigned char>(c);
 
-            // 1. Structural/CSV logic
+            //Remove weird characters
             if (c == '"') { inQuotes = !inQuotes; continue; }
             if (c == ',' && !inQuotes) break;
             if (c == '\n' || c == '\r') break;
 
-            // 2. Standard ASCII (0-127)
+            //Standard ASCII (0-127)
             if (uc < 128) {
                 if (uc >= 'A' && uc <= 'Z') {
                     result += static_cast<char>(uc + 32); // Lowercase
