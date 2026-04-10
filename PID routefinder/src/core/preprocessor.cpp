@@ -1,7 +1,4 @@
-#include "preprocessor.h"
-
-
-
+﻿#include "preprocessor.h"
 
 
 
@@ -13,9 +10,7 @@ void StopManager::printStop(const stop& s) {
 		<< " | NodeID: " << s.nodeID
 		<< " | ispassenger: " << ((s.isPassenger) ? "true" : "false") 
 		<< " " << s.locationType <<
-		
 		std::endl;
-
 }
 
 int StopManager::getInternalID(std::string gtfsID) {
@@ -42,6 +37,7 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 		return;
 	}
 
+	//Each line is a separately saved platform
 	while (getline(stopFile, line)) {
 		if (line.empty()) continue; //Empty line is skipped
 
@@ -62,6 +58,7 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 
 		//Common name of the platform/point/whatever
 		newStop.commonName = data[1];
+		newStop.normalizedName = stringUtils.normalizeString(newStop.commonName);
 
 		//Parse latitude longitude 
 		float lat = -1.0f, lon = -1.0f;
@@ -113,10 +110,7 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 			continue;
 		}
 
-
 		//All the remaining should be added
-
-
 
 		//data[7] Parent station - save the id only
 		//Todo
@@ -300,7 +294,7 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 }
 
 void ConnectionManager::saveBinary(const std::filesystem::path& dataPath) {
-	std::filesystem::path binPath = dataPath / "connections.bin";
+	std::filesystem::path binPath = dataPath;
 	// Use std::ios::trunc to ensure we overwrite any old data
 	std::ofstream out(binPath, std::ios::binary | std::ios::trunc);
 
@@ -315,7 +309,8 @@ void ConnectionManager::saveBinary(const std::filesystem::path& dataPath) {
 }
 
 void ConnectionManager::loadBinary(const std::filesystem::path& dataPath) {
-	std::filesystem::path binPath = dataPath / "connections.bin";
+	
+	std::filesystem::path binPath = dataPath;
 	std::ifstream in(binPath, std::ios::binary);
 
 	if (!in.is_open()) {
@@ -326,8 +321,8 @@ void ConnectionManager::loadBinary(const std::filesystem::path& dataPath) {
 	size_t cSize = 0;
 	if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return;
 
-	// Sanity check to prevent bad alloc if file is corrupted
-	if (cSize > 10000000) { // e.g., max 10 million connections for Prague
+	//Sanity check to prevent bad alloc if file is corrupted
+	if (cSize > 10000000) { //Prague has roughly 1,6m 
 		std::cerr << "Binary file header looks corrupted!" << std::endl;
 		return;
 	}
@@ -337,10 +332,10 @@ void ConnectionManager::loadBinary(const std::filesystem::path& dataPath) {
 }
 
 void ConnectionManager::saveTripsMapping(const std::filesystem::path& dataPath) {
-	std::ofstream outTrips(dataPath / "trips.bin", std::ios::binary);
+	std::ofstream outTrips(dataPath, std::ios::binary);
 
 	if (!outTrips.is_open()) {
-		std::cerr << "Binary cache not found: " << (dataPath / "trips.bin") << std::endl;
+		std::cerr << "Binary cache not found: " << (dataPath) << std::endl;
 		return;
 	}
 	for (const auto& name : tripInternalToName) {
@@ -351,11 +346,11 @@ void ConnectionManager::saveTripsMapping(const std::filesystem::path& dataPath) 
 }
 
 void ConnectionManager::loadTripsMapping(const std::filesystem::path& dataPath) {
-	std::ifstream inTrips(dataPath / "trips.bin", std::ios::binary);
+	std::ifstream inTrips(dataPath, std::ios::binary);
 	std::string tempName;
 
 	if (!inTrips.is_open()) {
-		std::cerr << "Binary cache not found: " << (dataPath / "trips.bin") << std::endl;
+		std::cerr << "Binary cache not found: " << (dataPath) << std::endl;
 		return;
 	}
 

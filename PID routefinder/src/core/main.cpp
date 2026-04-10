@@ -49,14 +49,18 @@
     return;
 }*/
 
-int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolderPath) {
+int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolderPath, std::string & fileName) {
+    //Args - ref to stopmanager we have for router, path to folder with data, name of stops.txt gtfs data
+    //Loads stop objects to stopmanager using its method 
+
     std::ifstream stopStream;
-    std::filesystem::path stopsFile = extractedFolderPath / "stops.txt";
+    std::filesystem::path stopsFile = extractedFolderPath / fileName;
     try {
         stopStream.open(stopsFile);
         if (!stopStream.is_open()) {
             throw std::runtime_error("Could not open stops.txt at path: " + stopsFile.string());
         }
+        //Handles all specific logic of loading stop to the manager
         stopManager.loadStops(stopStream);
         stopStream.close();
     }
@@ -120,14 +124,17 @@ int main() {
     std::filesystem::path versionFile = dataPath / "version.txt";
     std::filesystem::path extractedFolderPath = dataPath / "extracted";
     
+    //Create folder to extract data to (if needed)
     if (!std::filesystem::exists(extractedFolderPath)) {
         std::filesystem::create_directories(extractedFolderPath);
     }
 
-    //Downloads data and switches flag if needed
+    //Downloader handles download to downloader.
+    //It downloads data and switches flag if needed
     GTFSDownloader downloader;
     bool wasChanged = downloader.syncData(zipFile, versionFile);
 
+    //If data wasnt changed, nothing happens
     //If data changed, extract them
     if (wasChanged) {
         //Extract from zip and preprare data
@@ -135,56 +142,64 @@ int main() {
             downloader.extractData(zipFile, extractedFolderPath);
         }
         catch (const std::exception& e) {
-            std::cerr << "Error during extraction: " << e.what() << std::endl;
+            //Rather throw error then run with old data
+            std::cerr << "Error during zip extraction: " << e.what() << std::endl;
             return 1;
         }
     }
     
     //Generate the stopmanager - that is done always
     StopManager stopManager;
+    std::string stopFileName = "stops.txt";
 
-    int loadStopsState = stopsLoading(stopManager, extractedFolderPath);
+    //loadStopState is an int that is 0 for success, 1 for fail for now (int for future considerations)
+    int loadStopsState = stopsLoading(stopManager, extractedFolderPath, stopFileName);
 
     if (loadStopsState == 1) {
+        //Again, cant afford data mismatch
         std::cout << "Stops failed to load" << std::endl;
         return 1;
     }
 
     //Generate the connections manager 
-    //If data didnt change and binary exists, load it from there
+    //If data didnt change and binary exists, load it from binary
     //If data changed, load it from the .txt file(s)
-    ConnectionManager connectionManager;
-    std::filesystem::path connectionsBinaryPath = dataPath / "connections.bin";
-    
 
-    if (!wasChanged && std::filesystem::exists(connectionsBinaryPath)){
+    ConnectionManager connectionManager;
+    std::filesystem::path connectionsBinPath = dataPath / "connections.bin";
+    std::filesystem::path tripMapBinPath = dataPath / "tripsMapping.bin";
+    
+    if (!wasChanged && std::filesystem::exists(connectionsBinPath) && std::filesystem::exists(tripMapBinPath)){
         //We have current data that can be loaded from binary
-        connectionManager.loadBinary(dataPath);
-        connectionManager.loadTripsMapping(dataPath);
+        connectionManager.loadBinary(connectionsBinPath);
+        connectionManager.loadTripsMapping(tripMapBinPath);
     }
     else {
         //Data changed, long load from file
         std::ifstream connectionsStream;
         std::filesystem::path stopTimesFile = extractedFolderPath / "stop_times.txt";
-
+        
+        //Try loading connections to connection manager from the file
         try {
             connectionsStream.open(stopTimesFile);
             if (!connectionsStream.is_open()) {
                 throw std::runtime_error("Could not open stop_times.txt at path: " + stopTimesFile.string());
             }
             std::cout << "Loading connection, this may take a while" << std::endl;
+            //Handle the logic to the connections stream
             connectionManager.loadConnections(connectionsStream, stopManager);
             connectionsStream.close();
         }
         catch (const std::exception& e) {
-            std::cerr << "Error during stop loading: " << e.what() << std::endl;
+            //No binary, no valid connection files, throw error
+            std::cerr << "Error during connection loading: " << e.what() << std::endl;
             return 1;
         }
 
         //Save binary
         try {
-            connectionManager.saveBinary(dataPath);
-            connectionManager.saveTripsMapping(dataPath);
+            connectionManager.saveBinary(connectionsBinPath);
+            connectionManager.saveTripsMapping(tripMapBinPath);
         }
         catch (const std::exception & e) {
             std::cerr << "Binary connections file failed to save" << e.what() << std::endl;
@@ -201,11 +216,11 @@ int main() {
     int stopCount = stopManager.stopsVector.size();
     int tripCount = connectionManager.tripInternalToName.size();
 
+    //The public transport router itself
     Router router(connectionManager.connectionsVector, stopCount, tripCount, stopManager);
     
     /*
-    //Testing CSA - whether we get valid connection array
-    
+    //Testing CSA at console - whether we get valid connection array
     
     //Strasnicka - Veleslavin
     smallCSAtest(router, stopManager, connectionManager,
@@ -225,7 +240,7 @@ int main() {
         */
 
     
-    //------------------------------------------------------------------------------
+    
     //UI stuff
 
     AppUI ui(router, stopManager);

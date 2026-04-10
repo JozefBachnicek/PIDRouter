@@ -1,4 +1,4 @@
-#ifndef APP_UI_H
+﻿#ifndef APP_UI_H
 #define APP_UI_H
 
 #include "core/router.h"
@@ -14,9 +14,11 @@ public:
     void run();
 
 private:
-    //Backend references
+    //Routing logic backend references
     Router& router;
     StopManager& sm;
+
+    StringUtils stringUtils;
 
     //UI State variables
     int departureStopID;
@@ -29,7 +31,15 @@ private:
     char depSearchBuf[128] = "";
     char arrSearchBuf[128] = "";
 
-    //Internal drawing functions
+    std::vector<const stop*> filteredDepStops;
+    std::vector<const stop*> filteredArrStops;
+
+    int departureHour;
+    int departureMinute;
+
+    void updateFilteredStops(const char* buffer, std::vector<const stop*>& targetList);
+
+    //Screen drawing
     void drawMainWindow();
 };
 

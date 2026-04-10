@@ -80,13 +80,17 @@ private:
 class StringUtils {
 public:
     inline static const std::unordered_map<std::string, std::string> translationTable = {
-        {"Á","a"}, {"á","a"}, {"Č","c"}, {"č","c"}, {"Ď","d"}, {"ď","d"},
-        {"É","e"}, {"é","e"}, {"Ě","e"}, {"ě","e"}, {"Í","i"}, {"í","i"},
-        {"Ň","n"}, {"ň","n"}, {"Ó","o"}, {"ó","o"}, {"Ř","r"}, {"ř","r"},
-        {"Š","s"}, {"š","s"}, {"Ť","t"}, {"ť","t"}, {"Ú","u"}, {"ú","u"},
-        {"Ů","u"}, {"ů","u"}, {"Ý","y"}, {"ý","y"}, {"Ž","z"}, {"ž","z"},
-        {"Ĺ","l"}, {"ĺ","l"}, {"Ľ","l"}, {"ľ","l"}, {"Ŕ","r"}, {"ŕ","r"},
-        {"Ä","a"}, {"ä","a"}, {"Ö","o"}, {"ö","o"}, {"Ü","u"}, {"ü","u"}, {"ß","ss"}
+    {"\xC3\x81","a"}, {"\xC3\xA1","a"}, {"\xC4\x8C","c"}, {"\xC4\x8D","c"},
+    {"\xC4\x8E","d"}, {"\xC4\x8F","d"}, {"\xC3\x89","e"}, {"\xC3\xA9","e"},
+    {"\xC4\x9A","e"}, {"\xC4\x9B","e"}, {"\xC3\x8D","i"}, {"\xC3\xAD","i"},
+    {"\xC5\x87","n"}, {"\xC5\x88","n"}, {"\xC3\x93","o"}, {"\xC3\xB3","o"},
+    {"\xC5\x98","r"}, {"\xC5\x99","r"}, {"\xC5\xA0","s"}, {"\xC5\xA1","s"},
+    {"\xC5\xA4","t"}, {"\xC5\xA5","t"}, {"\xC3\x9A","u"}, {"\xC3\xBA","u"},
+    {"\xC5\xAE","u"}, {"\xC5\xAF","u"}, {"\xC3\x9D","y"}, {"\xC3\xBD","y"},
+    {"\xC5\xBD","z"}, {"\xC5\xBE","z"}, {"\xC4\xB9","l"}, {"\xC4\xBA","l"},
+    {"\xC4\xBD","l"}, {"\xC4\xBE","l"}, {"\xC5\x94","r"}, {"\xC5\x95","r"},
+    {"\xC3\x84","a"}, {"\xC3\xA4","a"}, {"\xC3\x96","o"}, {"\xC3\xB6","o"},
+    {"\xC3\x9C","u"}, {"\xC3\xBC","u"}, {"\xC3\x9F","ss"}
     };
 
     static std::string normalizeStream(std::istream& is) {
@@ -163,20 +167,19 @@ public:
                     result += c;
                 }
             }
-            // 3. Multi-byte (UTF-8) logic
             else if (uc >= 0xC0) {
                 std::string multiByte;
-                multiByte += c;
+                multiByte += input[i];
 
-                // Determine how many extra bytes to grab based on the lead byte
                 int extraBytes = 0;
-                if (uc >= 0xC0 && uc <= 0xDF) extraBytes = 1;      // 2-byte sequence
-                else if (uc >= 0xE0 && uc <= 0xEF) extraBytes = 2; // 3-byte sequence
-                else if (uc >= 0xF0 && uc <= 0xF7) extraBytes = 3; // 4-byte sequence
+                if (uc >= 0xC0 && uc <= 0xDF) extraBytes = 1;
+                else if (uc >= 0xE0 && uc <= 0xEF) extraBytes = 2;
 
-                // Grab the bytes from the string, ensuring we don't go out of bounds
-                for (int j = 0; j < extraBytes && (i + 1) < input.length(); ++j) {
-                    multiByte += input[++i];
+                // Check if we have enough bytes left in the string to actually grab them
+                if (i + extraBytes < input.length()) {
+                    for (int j = 0; j < extraBytes; ++j) {
+                        multiByte += input[++i];
+                    }
                 }
 
                 if (translationTable.count(multiByte)) {
@@ -185,6 +188,7 @@ public:
                 else {
                     result += multiByte;
                 }
+            
             }
             else {
                 result += c;

@@ -35,6 +35,7 @@ struct stop {
 	
 	//Metadata / for UI
 	std::string commonName;
+	std::string normalizedName;
 	std::string platformCode;
 	int locationType = 0;
 

@@ -1,14 +1,18 @@
-#include "AppUI.h"
+﻿#include "AppUI.h"
 #include "imgui.h"
 #include "imgui-sfml.h"
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/System/Clock.hpp>
 #include <SFML/Window/Event.hpp>
+#include <utils/parserUtils.h>
+
+#include <string>
+#include <unordered_set>
 
 //Initialize state in the constructor
 AppUI::AppUI(Router& r, StopManager& s)
     : router(r), sm(s), departureStopID(0), arrivalStopID(0),
-    maxTransfers(5), searchCompleted(false), routeFound(false) {
+    maxTransfers(5), searchCompleted(false), routeFound(false), departureHour(8), departureMinute(0) {
 }
 
 void AppUI::run() {
@@ -16,9 +20,30 @@ void AppUI::run() {
     window.setFramerateLimit(60);
     ImGui::SFML::Init(window);
 
-    ImGui::GetIO().FontGlobalScale = 2.0f;
+    ImGui::GetIO().FontGlobalScale = 1.0f;
     sf::Clock deltaClock;
 
+    ImGuiIO& io = ImGui::GetIO();
+
+    //Set up fonts so it can handle czech symbols (if not working, ? replaces them)
+    //Define ranges (static so they stay in memory until font is built)
+    static const ImWchar ranges[] = {
+        0x0020, 0x00FF, // Basic Latin + Latin Supplement (á, é, í, ó, ú, etc.)
+        0x0100, 0x017F, // Latin Extended-A (č, ď, ě, ň, ř, š, ť, ů, ž, etc.)
+        0,
+    };
+
+    io.Fonts->Clear();
+    ImFont* mainFont = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\arial.ttf", 20.0f, NULL, ranges);
+
+    if (mainFont == nullptr) {
+        //fallback
+        printf("Font failed to load!");
+    }
+    ImGui::SFML::UpdateFontTexture();
+    io.FontDefault = mainFont;
+
+    //App logic itself
     while (window.isOpen()) {
         sf::Event event;
         while (window.pollEvent(event)) {
@@ -41,89 +66,117 @@ void AppUI::run() {
     ImGui::SFML::Shutdown();
 }
 
+void AppUI::updateFilteredStops(const char* buffer, std::vector<const stop*>& targetList) {
+    targetList.clear();
+
+    // 1. Normalize the search query once (e.g., "Nádr" -> "nadr")
+    std::string normSearch = stringUtils.normalizeString(buffer);
+    if (normSearch.empty()) return;
+
+    // To keep track of unique names in this specific search result
+    std::unordered_set<std::string> seenNames;
+
+    for (const auto& stop : sm.stopsVector) {
+        if (stop.locationType != 0 || stop.commonName.empty()) continue;
+
+        std::string normStop = stop.normalizedName;
+
+        // 3. Search inside the normalized string
+        if (normStop.find(normSearch) != std::string::npos) {
+
+            // Only add if we haven't added a stop with this "Pretty Name" yet
+            if (seenNames.find(stop.commonName) == seenNames.end()) {
+                targetList.push_back(&stop);
+                seenNames.insert(stop.commonName);
+            }
+        }
+
+        if (targetList.size() > 50) break;
+    }
+}
+
 void AppUI::drawMainWindow() {
     ImGui::Begin("Route Planner");
 
     // --- DEPARTURE SEARCH ---
-    ImGui::PushID("Departure");
-    ImGui::Text("Departure Stop:");
-    ImGui::InputText("##Search", depSearchBuf, sizeof(depSearchBuf));
+    ImGui::PushID("DepSection"); // Added PushID
+    ImGui::Text("Departure:");
+    // InputText returns true only when user types
+    if (ImGui::InputText("##SearchField", depSearchBuf, sizeof(depSearchBuf))) {
+        updateFilteredStops(depSearchBuf, filteredDepStops);
+    }
 
-    // Create a scrolling list box that holds 5 items at a time
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
-        std::string searchStr = depSearchBuf;
-        for (const auto& stop : sm.stopsVector) {
-            // Optional: skip technical points so users don't see them
-            if (stop.locationType != 0 || stop.commonName.empty()) continue;
-
-            if (containsIgnoreCase(stop.commonName, searchStr)) {
-                bool isSelected = (departureStopID == stop.internalID);
-
-                // Show the name and GTFS ID so you know which one it is
-                std::string displayText = stop.commonName + " (" + stop.gtfsID + ")";
-
-                if (ImGui::Selectable(displayText.c_str(), isSelected)) {
-                    departureStopID = stop.internalID;
-                    // Optional: Autofill the search box with the selected name
-                    strncpy_s(depSearchBuf, stop.commonName.c_str(), sizeof(depSearchBuf) - 1);
-                }
+        for (const auto* stop : filteredDepStops) {
+            bool isSelected = (departureStopID == stop->internalID);
+            if (ImGui::Selectable(stop->commonName.c_str(), isSelected)) {
+                departureStopID = stop->internalID;
+                strncpy_s(depSearchBuf, stop->commonName.c_str(), sizeof(depSearchBuf) - 1);
+                updateFilteredStops(depSearchBuf, filteredDepStops);
             }
         }
         ImGui::EndListBox();
     }
-    ImGui::PopID();
+    ImGui::PopID(); // Matches DepSection
 
-    ImGui::Spacing(); // Add some breathing room
+    ImGui::Spacing();
 
     // --- ARRIVAL SEARCH ---
-    ImGui::PushID("Arrival");
-    ImGui::Text("Arrival Stop:");
-    ImGui::InputText("##Search", arrSearchBuf, sizeof(arrSearchBuf));
+    ImGui::PushID("ArrSection"); // Added PushID
+    ImGui::Text("Arrival:");
+    // CRITICAL: Use arrSearchBuf and filteredArrStops here!
+    if (ImGui::InputText("##SearchField", arrSearchBuf, sizeof(arrSearchBuf))) {
+        updateFilteredStops(arrSearchBuf, filteredArrStops);
+    }
 
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
-        std::string searchStr = arrSearchBuf;
-        for (const auto& stop : sm.stopsVector) {
-            if (stop.locationType != 0 || stop.commonName.empty()) continue;
-
-            if (containsIgnoreCase(stop.commonName, searchStr)) {
-                bool isSelected = (arrivalStopID == stop.internalID);
-                std::string displayText = stop.commonName + " (" + stop.gtfsID + ")";
-
-                if (ImGui::Selectable(displayText.c_str(), isSelected)) {
-                    arrivalStopID = stop.internalID;
-                    strncpy_s(arrSearchBuf, stop.commonName.c_str(), sizeof(arrSearchBuf) - 1);
-                }
+        for (const auto* stop : filteredArrStops) {
+            bool isSelected = (arrivalStopID == stop->internalID);
+            if (ImGui::Selectable(stop->commonName.c_str(), isSelected)) {
+                arrivalStopID = stop->internalID; // Use arrivalStopID
+                strncpy_s(arrSearchBuf, stop->commonName.c_str(), sizeof(arrSearchBuf) - 1);
+                updateFilteredStops(arrSearchBuf, filteredArrStops);
             }
         }
         ImGui::EndListBox();
     }
-    ImGui::PopID();
+    ImGui::PopID(); // Matches ArrSection
 
     ImGui::Separator();
-    ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);
+    // 2. ADD TIME SELECTION
+    ImGui::Text("Departure Time:");
 
-    // --- THE BUTTON ---
-    if (ImGui::Button("Find Route", ImVec2(120, 40))) { // Made the button bigger too
-        currentRoute = router.connectionScan(
-            0, // Placeholder time
-            departureStopID,
-            arrivalStopID,
-            maxTransfers
-        );
+    // Make the input boxes smaller so they fit side-by-side
+    ImGui::PushItemWidth(160);
 
-        searchCompleted = true;
-        routeFound = !currentRoute.empty();
+    // Hour input (0-23)
+    if (ImGui::InputInt("Hour", &departureHour, 1)) {
+        if (departureHour > 23) departureHour = 0;
+        if (departureHour < 0) departureHour = 23;
     }
 
-    ImGui::Separator();
+    ImGui::SameLine(); // Puts the next item on the same line
 
+    // Minute input (0-59)
+    if (ImGui::InputInt("Min", &departureMinute, 5)) { // Steps by 5 minutes
+        if (departureMinute > 59) departureMinute = 0;
+        if (departureMinute < 0) departureMinute = 55;
+    }
+    ImGui::PopItemWidth();
+    ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);
+
+    if (ImGui::Button("Find Route", ImVec2(120, 40))) {
+        if (departureStopID != 0 && arrivalStopID != 0) {
+            currentRoute = router.connectionScan(0, departureStopID, arrivalStopID, maxTransfers);
+            searchCompleted = true;
+            routeFound = !currentRoute.empty();
+        }
+    }
+
+    // Results display...
     if (searchCompleted) {
-        if (routeFound) {
-            ImGui::Text("Route found with %zu legs!", currentRoute.size());
-        }
-        else {
-            ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "No route found.");
-        }
+        if (routeFound) ImGui::Text("Route found!");
+        else ImGui::TextColored(ImVec4(1, 0, 0, 1), "No route found.");
     }
 
     ImGui::End();
