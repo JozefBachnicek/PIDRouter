@@ -66,6 +66,7 @@ void AppUI::run() {
     ImGui::SFML::Shutdown();
 }
 
+//To be moved to stopmanager (to separate UI and stop/routing logic)
 void AppUI::updateFilteredStops(const char* buffer, std::vector<const stop*>& targetList) {
     targetList.clear();
 
@@ -101,7 +102,8 @@ void AppUI::drawMainWindow() {
     // --- DEPARTURE SEARCH ---
     ImGui::PushID("DepSection"); // Added PushID
     ImGui::Text("Departure:");
-    // InputText returns true only when user types
+    
+    //InputText returns true only when user types, so it runs only when needed
     if (ImGui::InputText("##SearchField", depSearchBuf, sizeof(depSearchBuf))) {
         updateFilteredStops(depSearchBuf, filteredDepStops);
     }
@@ -122,9 +124,9 @@ void AppUI::drawMainWindow() {
     ImGui::Spacing();
 
     // --- ARRIVAL SEARCH ---
-    ImGui::PushID("ArrSection"); // Added PushID
+    ImGui::PushID("ArrSection");
     ImGui::Text("Arrival:");
-    // CRITICAL: Use arrSearchBuf and filteredArrStops here!
+    
     if (ImGui::InputText("##SearchField", arrSearchBuf, sizeof(arrSearchBuf))) {
         updateFilteredStops(arrSearchBuf, filteredArrStops);
     }
@@ -133,7 +135,7 @@ void AppUI::drawMainWindow() {
         for (const auto* stop : filteredArrStops) {
             bool isSelected = (arrivalStopID == stop->internalID);
             if (ImGui::Selectable(stop->commonName.c_str(), isSelected)) {
-                arrivalStopID = stop->internalID; // Use arrivalStopID
+                arrivalStopID = stop->internalID; 
                 strncpy_s(arrSearchBuf, stop->commonName.c_str(), sizeof(arrSearchBuf) - 1);
                 updateFilteredStops(arrSearchBuf, filteredArrStops);
             }
@@ -143,12 +145,11 @@ void AppUI::drawMainWindow() {
     ImGui::PopID(); // Matches ArrSection
 
     ImGui::Separator();
-    // 2. ADD TIME SELECTION
+    // ---- TIME SELECTION ------
     ImGui::Text("Departure Time:");
 
-    // Make the input boxes smaller so they fit side-by-side
-    ImGui::PushItemWidth(160);
 
+    ImGui::PushItemWidth(160);
     // Hour input (0-23)
     if (ImGui::InputInt("Hour", &departureHour, 1)) {
         if (departureHour > 23) departureHour = 0;
@@ -158,12 +159,16 @@ void AppUI::drawMainWindow() {
     ImGui::SameLine(); // Puts the next item on the same line
 
     // Minute input (0-59)
-    if (ImGui::InputInt("Min", &departureMinute, 5)) { // Steps by 5 minutes
+    if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
         if (departureMinute > 59) departureMinute = 0;
         if (departureMinute < 0) departureMinute = 55;
     }
     ImGui::PopItemWidth();
     ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);
+
+
+
+    // -------Find route button ---------
 
     if (ImGui::Button("Find Route", ImVec2(120, 40))) {
         if (departureStopID != 0 && arrivalStopID != 0) {
@@ -173,7 +178,7 @@ void AppUI::drawMainWindow() {
         }
     }
 
-    // Results display...
+    // -------- Results --------------
     if (searchCompleted) {
         if (routeFound) ImGui::Text("Route found!");
         else ImGui::TextColored(ImVec4(1, 0, 0, 1), "No route found.");

@@ -1,4 +1,11 @@
-#include "router.h"
+﻿#include "router.h"
+
+
+std::vector<JourneyLeg> Router::routerQuerry(JourneyQuerry querry) {
+
+
+
+}
 
 
 
@@ -16,6 +23,7 @@
 	*/
 std::vector<connection> Router::connectionScan(
     int depTime, int depStopID, int arrStopID, int userTransferCount) {
+
 
     int INF = 1e8;
     //Upper bound for transfer count (either user or our limit)
@@ -149,29 +157,7 @@ std::vector<connection> Router::connectionScan(
         int currentStop = arrStopID;
         int currentK = bestTransferK;
 
-        /*while (currentStop != depStopID) {
-            
-            int connIdx = stopArConn[currentStop][currentK];
-
-            if (connIdx == -1) break; //We arrived at the arrival stop
-
-            const auto& c = connectionsVector[connIdx];
-            resultJourney.push_back(c);
-
-            int prevStop = c.departureStopID;
-
-            if (resultJourney.size() > 1) {
-                const auto& nextSegmentInPath = resultJourney[resultJourney.size() - 2];
-
-                if (c.tripID == nextSegmentInPath.tripID) {
-                    //Stay-on trip logic (nothing needed so far)
-                }
-                else {
-                    if (currentK > 0) currentK--;
-                }
-            }
-            currentStop = prevStop;
-        }*/
+       
         while (true) {
             //If we reached the starting node, we are done
             if (sm.stopsVector[currentStop].nodeID == sm.stopsVector[depStopID].nodeID) {
@@ -233,6 +219,8 @@ std::vector<connection> Router::connectionScan(
         return resultJourney; // Return empty route safely instead of crashing
     }
 }
+
+
 
 
     

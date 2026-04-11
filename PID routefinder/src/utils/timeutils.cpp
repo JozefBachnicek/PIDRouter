@@ -1,4 +1,5 @@
-#include "utils/timeutils.h"
+﻿#include "utils/timeutils.h"
+#include <format>
 
 std::string removeQuotes(std::string& original) {
     //From "Content" returns Content
@@ -40,4 +41,14 @@ int GTFSTimeToSecFast(const std::string& s) {
     }
 
     return h * 3600 + m * 60 + sec;
+}
+
+std::string intToHumanTime(int seconds){
+    //Locallly we store time in seconds, recalculate it to hours (mod 24)
+    
+    int h = (seconds / 3600) % 24; //GTFS time can be above 24:00:00
+    int m = (seconds / 60) % 60;
+    int s = seconds % 60;
+
+    return std::format("{:02}:{:02}:{:02}", h, m, s);
 }

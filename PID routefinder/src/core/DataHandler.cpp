@@ -37,6 +37,7 @@ bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPa
 
     // Server has a new file
     if (r.status_code == 200) {
+        std::cout << "Loading new data, this may take a few seconds" << std::endl;
         // Save the ZIP
         std::ofstream ofs(zipPath, std::ios::binary);
         ofs << r.text;
