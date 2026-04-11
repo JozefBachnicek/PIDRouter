@@ -8,7 +8,8 @@
 
 //Interface between UI and Router, eg. what user want to search from router
 struct JourneyQuerry {
-	int departureTimeSec = 0;
+	int depTimeHour = 0;
+	int depTimeMin = 0;
 	int departureStopID = -1;
 	int arrivalStopID = -1;
 	int maxTransfers = 5;
@@ -72,7 +73,8 @@ public:
 
 	std::vector<connection> connectionScan(
 		int depTime, int depStopID, int arrStopID, int userTransferCount);
-	
+	std::vector<connection> connectionScan(JourneyQuerry querry);
+
 	std::vector<JourneyLeg> humanizeSearchResult(std::vector<connection> connVector);
 
 	

@@ -11,7 +11,7 @@
 
 //Initialize state in the constructor
 AppUI::AppUI(Router& r, StopManager& s)
-    : router(r), sm(s), departureStopID(0), arrivalStopID(0),
+    : router(r), sm(s), departureStopID(-1), arrivalStopID(-1),
     maxTransfers(5), searchCompleted(false), routeFound(false), departureHour(8), departureMinute(0) {
 }
 
@@ -171,7 +171,7 @@ void AppUI::drawMainWindow() {
     // -------Find route button ---------
 
     if (ImGui::Button("Find Route", ImVec2(120, 40))) {
-        if (departureStopID != 0 && arrivalStopID != 0) {
+        if (departureStopID != -1 && arrivalStopID != -1) {
             currentRoute = router.connectionScan(0, departureStopID, arrivalStopID, maxTransfers);
             searchCompleted = true;
             routeFound = !currentRoute.empty();

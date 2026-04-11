@@ -28,7 +28,7 @@ public:
                 size_t len = i - fieldStart;
                 std::string_view field(line.data() + fieldStart, len);
 
-                // Optional: Clean up quotes from the view
+                //Clean up quotes from the view
                 fields.push_back(trimQuotes(field));
 
                 fieldStart = i + 1;
@@ -38,14 +38,16 @@ public:
         return fields;
     }
 
+    //Currently not used
     int parseAswNode(std::string stopId) {
-        // Logic to strip 'U' and 'Z...' to get the middle number
-        // Example: "U279Z1" -> 279
+        //Logic to strip 'U' and 'Z...' to get the middle number
+        //Example: "U279Z1" -> 279
         return std::stoi(stopId.substr(1, stopId.find_first_of("ZV") - 1));
     }
 
+    //Currently not used
     int parseAswPlatform(std::string stopId) {
-        // Example cases: "U279Z101P", "U279Z101", "U279"
+        
         size_t zPos = stopId.find_first_of("ZVKS");
 
         if (zPos != std::string::npos && zPos + 1 < stopId.length()) {
