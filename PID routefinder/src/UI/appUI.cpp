@@ -68,36 +68,65 @@ void AppUI::run() {
 
 //To be moved to stopmanager (to separate UI and stop/routing logic)
 void AppUI::updateFilteredStops(const char* buffer, std::vector<const stop*>& targetList) {
+
     targetList.clear();
 
+
     // 1. Normalize the search query once (e.g., "Nádr" -> "nadr")
+
     std::string normSearch = stringUtils.normalizeString(buffer);
+
     if (normSearch.empty()) return;
 
+
     // To keep track of unique names in this specific search result
+
     std::unordered_set<std::string> seenNames;
 
+
     for (const auto& stop : sm.stopsVector) {
+
         if (stop.locationType != 0 || stop.commonName.empty()) continue;
+
 
         std::string normStop = stop.normalizedName;
 
+
         // 3. Search inside the normalized string
+
         if (normStop.find(normSearch) != std::string::npos) {
 
+
             // Only add if we haven't added a stop with this "Pretty Name" yet
+
             if (seenNames.find(stop.commonName) == seenNames.end()) {
+
                 targetList.push_back(&stop);
+
                 seenNames.insert(stop.commonName);
+
             }
+
         }
 
+
         if (targetList.size() > 50) break;
+
     }
+
 }
 
 void AppUI::drawMainWindow() {
-    ImGui::Begin("Route Planner");
+    // 1. Force the window to the top-left corner of the SFML window
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+
+    // 2. (Optional) Force the window to take up the whole screen
+    // ImGui::SetNextWindowSize(ImVec2(1024.0f, 768.0f), ImGuiCond_Always);
+
+    // 3. Add flags to prevent the user from moving or collapsing it accidentally
+    ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
+
+    ImGui::Begin("Route Planner", nullptr, windowFlags);
 
     // --- DEPARTURE SEARCH ---
     ImGui::PushID("DepSection"); // Added PushID
@@ -168,11 +197,19 @@ void AppUI::drawMainWindow() {
 
 
 
-    // -------Find route button ---------
+    // -------Find route button, results ---------
 
     if (ImGui::Button("Find Route", ImVec2(120, 40))) {
         if (departureStopID != -1 && arrivalStopID != -1) {
-            currentRoute = router.connectionScan(0, departureStopID, arrivalStopID, maxTransfers);
+            //Prepare querry for Router
+            JourneyQuerry querry;
+            querry.departureStopID = departureStopID;
+            querry.arrivalStopID = arrivalStopID;
+            querry.depTimeHour = departureHour;
+            querry.depTimeMin = departureMinute;
+            querry.maxTransfers = maxTransfers;
+            
+            currentRoute = router.routerQuerry(querry);
             searchCompleted = true;
             routeFound = !currentRoute.empty();
         }
@@ -180,9 +217,30 @@ void AppUI::drawMainWindow() {
 
     // -------- Results --------------
     if (searchCompleted) {
-        if (routeFound) ImGui::Text("Route found!");
-        else ImGui::TextColored(ImVec4(1, 0, 0, 1), "No route found.");
+        if (!routeFound) ImGui::TextColored(ImVec4(1, 0, 0, 1), "No route found.");
+        else {
+            for (const auto& leg : currentRoute) {
+                ImGui::PushID(leg.tripID + leg.depTime); // Unique ID for ImGui elements
+
+                // Draw a nice bordered box for each leg
+                ImGui::BeginChild("LegBox", ImVec2(0, 80), true);
+
+                // Top row: Times and Vehicle
+                ImGui::Text("%s - %s", intToHumanTime(leg.depTime).c_str(), intToHumanTime(leg.arrTime).c_str());
+                ImGui::SameLine();
+                ImGui::TextColored(ImVec4(0.2f, 0.8f, 0.2f, 1.0f), " | Vehicle: %s", leg.lineName.c_str());
+
+                // Bottom row: Stops
+                ImGui::Text("From: %s", leg.depStopName.c_str());
+                ImGui::Text("To:   %s", leg.arrStopName.c_str());
+
+                ImGui::EndChild();
+                ImGui::PopID();
+            }
+        }
     }
+
+
 
     ImGui::End();
 }

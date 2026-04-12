@@ -72,6 +72,7 @@ int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolder
     return 0;
 }
 
+//* Old test for testing the CSA at console. Given the UI, it can be replaced.
 void smallCSAtest(Router& router, StopManager& sm, ConnectionManager& cm,
     std::string depStopGTFS, std::string arrStopGTFS, std::string time) {
 
@@ -94,13 +95,18 @@ void smallCSAtest(Router& router, StopManager& sm, ConnectionManager& cm,
 
     std::cout << sm.stopsVector[depStop].commonName << sm.stopsVector[arrStop].commonName << std::endl;
     
-    std::vector<connection> result = router.connectionScan(gtfsTime, depStop, arrStop , 10);
+    JourneyQuerry querry;
+    querry.departureStopID = depStop;
+    querry.arrivalStopID = arrStop;
+    querry.depTimeHour = 8;
+    querry.depTimeMin = 0;
+    querry.maxTransfers = 5;
+    std::vector<JourneyLeg> result = router.routerQuerry(querry);
 
     for (auto it = result.begin(); it != result.end(); it++) {
-        connection conn = *it;
-        cm.printConnection(conn);
-        std::cout << (sm.stopsVector[(conn.departureStopID)]).commonName << ","
-            << (sm.stopsVector[(conn.arrivalStopID)]).commonName << std::endl;
+        JourneyLeg leg = *it;
+        
+        std::cout << leg.depStopName << " " << leg.arrStopName <<std::endl;
     }
 
 }
@@ -217,9 +223,9 @@ int main() {
     int tripCount = connectionManager.tripInternalToName.size();
 
     //The public transport router itself
-    Router router(connectionManager.connectionsVector, stopCount, tripCount, stopManager);
+    Router router(connectionManager.connectionsVector, stopCount, tripCount, stopManager, connectionManager);
     
-    /*
+    
     //Testing CSA at console - whether we get valid connection array
     
     //Strasnicka - Veleslavin
@@ -233,11 +239,14 @@ int main() {
     //Pelc - Sprava socialniho zabez
     smallCSAtest(router, stopManager, connectionManager,
         "U536Z3P", "U817Z1P", "19:30:00");
+    //Ssz - Pelc
+    smallCSAtest(router, stopManager, connectionManager,
+        "U817Z1P", "U536Z3P", "19:30:00");
 
     //Praha hl.n - Kolín
     smallCSAtest(router, stopManager, connectionManager,
         "U142Z301", "U2816Z301", "7:30:00");
-        */
+        
 
     
     

@@ -24,7 +24,7 @@ private:
     int departureStopID;
     int arrivalStopID;
     int maxTransfers;
-    std::vector<connection> currentRoute;
+    std::vector<JourneyLeg> currentRoute;
     bool searchCompleted;
     bool routeFound;
 

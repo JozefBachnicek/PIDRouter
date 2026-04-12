@@ -2,6 +2,7 @@
 #define ROUTER_H
 
 #include "preprocessor.h"
+#include "utils/timeutils.h"
 
 #include <vector>
 #include <algorithm>
@@ -20,22 +21,23 @@ struct JourneyQuerry {
 struct JourneyLeg {
 	//Departure info
 	std::string depStopName; //Common, pre-normalized
-	int depTime;
+	int depTime = 0;
 	std::string depTimeString; //In HH:MM:SS
 	std::string depPlatformName; //From stop.txt, there is the letter etc. for platform
 
-	//Arrival info (tha same)
+	//Arrival info (the same as dep)
 	std::string arrStopName;
-	int arrTime;
+	int arrTime = 0;
 	std::string arrTimeString;
 	std::string arrPlatformName;
 
 	//General info
-	int stopCpount;
-	int journeyTime; //Precalculated for easy access
+	int stopCount = 0;
+	int journeyTime = 0; //Precalculated for easy access
 
 	//Vehicle info
 	std::string lineName;
+	int tripID = 0;
 	//Todo - all the bools for barrierfree, accessibility, etc. etc....
 };
 
@@ -62,20 +64,23 @@ private:
 	int transfercount = 0; // Initialize to 0 or another sensible default
 	
 	StopManager sm;
-public:	
-	Router(const std::vector<connection>& conns, int sCount, int tripsCount, StopManager(sm_))
-		: connectionsVector(conns), stopCount(sCount), tripCount(tripsCount), sm(sm_) {}
-
-	std::vector<JourneyLeg> routerQuerry(JourneyQuerry querry);
-
-
-	//To Be private
+	ConnectionManager cm;
 
 	std::vector<connection> connectionScan(
 		int depTime, int depStopID, int arrStopID, int userTransferCount);
 	std::vector<connection> connectionScan(JourneyQuerry querry);
 
-	std::vector<JourneyLeg> humanizeSearchResult(std::vector<connection> connVector);
+	std::vector<JourneyLeg> humanizeSearchResult(std::vector<connection>& connVector);
+	JourneyLeg initJourneyLeg(connection conn);
+
+
+public:	
+	Router(const std::vector<connection>& conns, int sCount, int tripsCount, StopManager(sm_), ConnectionManager(cm_))
+		: connectionsVector(conns), stopCount(sCount), tripCount(tripsCount), sm(sm_), cm(cm_) {}
+
+	std::vector<JourneyLeg> routerQuerry(JourneyQuerry querry);
+
+	
 
 	
 

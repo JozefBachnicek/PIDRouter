@@ -1,4 +1,4 @@
-#ifndef TIMEUTILS_H
+﻿#ifndef TIMEUTILS_H
 #define TIMEUTILS_H
 
 #include <string>
@@ -8,4 +8,6 @@
 std::string removeQuotes(std::string& original);
 
 int GTFSTimeToSecFast(const std::string& s);
+
+std::string intToHumanTime(int seconds);
 #endif

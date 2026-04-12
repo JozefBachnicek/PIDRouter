@@ -1,5 +1,6 @@
 ﻿#include "router.h"
 
+
 std::vector<JourneyLeg> Router::routerQuerry(JourneyQuerry querry) {
 
 
@@ -10,12 +11,60 @@ std::vector<JourneyLeg> Router::routerQuerry(JourneyQuerry querry) {
     return querryResult;
 }
 
-std::vector<JourneyLeg> Router::humanizeSearchResult(std::vector<connection> connVector) {
+std::vector<JourneyLeg> Router::humanizeSearchResult(std::vector<connection>& connVector) {
     std::vector<JourneyLeg> result;
 
+    //Init the first leg
+    connection conn = connVector[0];
+    JourneyLeg currLeg = initJourneyLeg(conn);
+
+    for (auto it = connVector.begin(); it != connVector.end(); ++it) {
+        const connection conn = *it;
+
+        //Did the user transfer to a new vehicle?
+        if (conn.tripID != currLeg.tripID) {
+
+            //Save the finished leg to our list
+            result.push_back(currLeg);
+
+            currLeg = initJourneyLeg(conn);
+        }
+
+        //Move the arrival info further down the road
+        currLeg.arrStopName = sm.stopsVector[conn.arrivalStopID].commonName;
+        currLeg.arrTime = conn.arrivalTime;
+        currLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
+        currLeg.stopCount++;
+    }
+
+    result.push_back(currLeg);
 
     return result;
 }
+
+JourneyLeg Router::initJourneyLeg(connection conn) {
+    JourneyLeg currentLeg;
+    
+    //departure stuff
+    currentLeg.depStopName = sm.stopsVector[conn.departureStopID].commonName;
+    currentLeg.depPlatformName = sm.stopsVector[conn.departureStopID].platformCode;
+    currentLeg.depTime = conn.departureTime;
+    currentLeg.depTimeString = intToHumanTime(conn.departureTime);
+    
+    //arrival stuff
+    currentLeg.arrStopName = sm.stopsVector[conn.arrivalStopID].commonName;
+    currentLeg.arrPlatformName = sm.stopsVector[conn.arrivalStopID].platformCode;
+    currentLeg.arrTime = conn.arrivalTime;
+    currentLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
+
+    //General stuff
+    currentLeg.lineName = cm.tripInternalToName[conn.tripID];
+    currentLeg.stopCount = 0;
+    currentLeg.tripID = conn.tripID;
+
+    return currentLeg;
+
+ }
 
 /*Connection scan algo (with given departure)
 	*	For more about algo, see documentation
@@ -33,7 +82,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
     //Extract variables from the Journeyquerry
     int depHour = querry.depTimeHour;
     int depMin = querry.depTimeMin;
-    int depStopID = querry.depTimeMin;
+    int depStopID = querry.departureStopID;
     
     int arrStopID = querry.arrivalStopID;
     int userTransferCount = querry.maxTransfers;
@@ -44,6 +93,9 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
 
 
     int INF = 1e8;
+
+    int transferPenalty = 120;
+
     //Upper bound for transfer count (either user or our limit)
     int maxTransferCount = (userTransferCount < TRANSFER_DEFAULT) ? (userTransferCount) : (TRANSFER_DEFAULT);
     //All transfer counts + 1 (0 transfers)
@@ -63,7 +115,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
         int startNode = sm.stopsVector[depStopID].nodeID;
         int endNode = sm.stopsVector[arrStopID].nodeID;
         for (int platformId : sm.nodeToPlatforms[startNode]) {
-            stopArTime[platformId][0] = depTime;
+            stopArTime[platformId][0] = depTime - transferPenalty;
         }
        
         //The CSA itself
@@ -102,7 +154,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
 
             //At departure stop, can we tranfer to this trip?
             //For now, use only this constant
-            int transferPenalty = 120;
+            //int transferPenalty = 120;
             
             //Later, in transfers.txt is a better value for some stations to extract
             //Later, some estimate can be made whether we are on the same platform etc. etc.
