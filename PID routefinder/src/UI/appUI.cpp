@@ -121,7 +121,7 @@ void AppUI::drawMainWindow() {
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
 
     // 2. (Optional) Force the window to take up the whole screen
-    // ImGui::SetNextWindowSize(ImVec2(1024.0f, 768.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(1024.0f, 768.0f), ImGuiCond_Always);
 
     // 3. Add flags to prevent the user from moving or collapsing it accidentally
     ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
