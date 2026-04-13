@@ -4,19 +4,11 @@
 #include <string>
 #include <filesystem>
 
-class GTFSDownloader {
-public:
-    const std::string PID_URL = "https://data.pid.cz/PID_GTFS.zip";
-
-    bool syncData(const std::filesystem::path& zipPath, const std::filesystem::path& versionPath);
-    
-    void extractData(const std::filesystem::path& zipPath, const std::filesystem::path& destinationPath);
-
-};
-
 //Class that handles all file name constants
 class FileManager {
 public:
+    const std::string PID_URL = "https://data.pid.cz/PID_GTFS.zip";
+    
     FileManager(std::filesystem::path dataPath_) : dataPath(dataPath_) {};
     
     std::filesystem::path dataPath;
@@ -31,6 +23,11 @@ public:
             std::filesystem::create_directories(extractedFolderPath);
         }
     }
+
+    //Checks if new data is available, if it is, download them and return true, else false
+    bool syncData();
+
+    void extractData();
 
     std::string stopFileName = "stops.txt";
     

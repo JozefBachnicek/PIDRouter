@@ -73,17 +73,15 @@ int main() {
     
     fm.setupExtractedFolder();
     
-    //Downloader handles download to downloader.
-    //It downloads data and switches flag if needed
-    GTFSDownloader downloader;
-    bool wasChanged = downloader.syncData(zipFile, versionFile);
+    //Sync data if new data is available
+    bool wasChanged = fm.syncData();
 
     //If data wasnt changed, nothing happens
     //If data changed, extract them
     if (wasChanged) {
         //Extract from zip and preprare data
         try {
-            downloader.extractData(zipFile, extractedFolderPath);
+            fm.extractData();
         }
         catch (const std::exception& e) {
             std::cerr << "Error during zip extraction: " << e.what() << std::endl;
@@ -135,7 +133,7 @@ int main() {
             if (!connectionsStream.is_open()) {
                 throw std::runtime_error("Could not open stop_times.txt at path: " + stopTimesFile.string());
             }
-            std::cout << "Loading connection, this may take a while" << std::endl;
+            std::cout << "Loading connections, this may take a while" << std::endl;
             //Handle the logic to the connections stream
             connectionManager.loadConnections(connectionsStream, stopManager);
             connectionsStream.close();

@@ -10,13 +10,13 @@
 
 namespace fs = std::filesystem;
 
-bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPath) {
+bool FileManager::syncData() {
     
     cpr::Header header;
     std::string localDateString = "";
 
-    if (fs::exists(versionPath)) {
-        std::ifstream versionFile(versionPath);
+    if (fs::exists(versionFilePath)) {
+        std::ifstream versionFile(versionFilePath);
         std::getline(versionFile, localDateString);
 
         if (!localDateString.empty()) {
@@ -39,18 +39,18 @@ bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPa
     if (r.status_code == 200) {
         std::cout << "Loading new data, this may take a few seconds" << std::endl;
         // Save the ZIP
-        std::ofstream ofs(zipPath, std::ios::binary);
+        std::ofstream ofs(zipDataPath, std::ios::binary);
         ofs << r.text;
 
         // Save the NEW date string sent by the server for next time
         std::string serverDate = r.header["Last-Modified"];
         if (!serverDate.empty()) {
-            std::ofstream vfs(versionPath);
+            std::ofstream vfs(versionFilePath);
             vfs << serverDate;
         }
 
         std::cout << "New version downloaded and version.txt updated." << std::endl;
-        std::cout << zipPath << std::endl;
+        std::cout << zipDataPath << std::endl;
         return true;
     }
 
@@ -58,9 +58,9 @@ bool GTFSDownloader::syncData(const fs::path& zipPath, const fs::path& versionPa
     return false;
 }
     
-void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& extractPath) {
+void FileManager::extractData() {
     // Ensure the extraction directory exists
-    fs::create_directories(extractPath);
+    fs::create_directories(extractedFolderPath);
 
     std::cout << "Extracting files..." << std::endl;
 
@@ -75,8 +75,8 @@ void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& extrac
         // -x: extract
         // -f: file
         // -C: change directory (where to put the file)
-        std::string command = "tar -xf \"" + zipPath.string() +
-            "\" -C \"" + extractPath.string() +
+        std::string command = "tar -xf \"" + zipDataPath.string() +
+            "\" -C \"" + extractedFolderPath.string() +
             "\" " + name;
 
         // Redirect stderr to null to avoid "not found" spam if an optional file is missing
@@ -94,6 +94,6 @@ void GTFSDownloader::extractData(const fs::path& zipPath, const fs::path& extrac
         }
     }
 
-    std::cout << "Success! Needed files extracted to: " << extractPath << std::endl;
+    std::cout << "Success! Needed files extracted to: " << extractedFolderPath << std::endl;
 }
 
