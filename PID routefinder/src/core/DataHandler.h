@@ -31,12 +31,12 @@ public:
 
     std::filesystem::path stopFile = extractedFolderPath / "stops.txt";
     
-    std::string routesFileName = "routes.txt";
-    std::string calendarFileName = "calendar.txt";
-    std::string calendarDatesFileName = "calendar_dates.txt";
-    std::string tripFileName = "trips.txt";
+    std::filesystem::path routesFile = extractedFolderPath /"routes.txt";
+    std::filesystem::path calendarFile = extractedFolderPath / "calendar.txt";
+    std::filesystem::path calendarDatesFile = extractedFolderPath / "calendar_dates.txt";
+    std::filesystem::path tripsFile = extractedFolderPath / "trips.txt";
 
-    std::string stopTimesFileName = "stop_times.txt";
+    std::filesystem::path stopTimesFile = extractedFolderPath / "stop_times.txt";
 
 };
 

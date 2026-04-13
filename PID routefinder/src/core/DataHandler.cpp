@@ -67,7 +67,7 @@ void FileManager::extractData() {
     // List of files you specifically want to pull out
     std::vector<std::string> needed = {
         "stops.txt", "stop_times.txt", "trips.txt",
-        "calendar.txt", "calendar_dates.txt", "transfers.txt", "pathways.txt"
+        "calendar.txt", "calendar_dates.txt", "transfers.txt", "pathways.txt", "routes.txt"
     };
 
     for (const auto& name : needed) {
