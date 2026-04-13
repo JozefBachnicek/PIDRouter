@@ -29,7 +29,7 @@ public:
 
     void extractData();
 
-    std::string stopFileName = "stops.txt";
+    std::filesystem::path stopFile = extractedFolderPath / "stops.txt";
     
     std::string routesFileName = "routes.txt";
     std::string calendarFileName = "calendar.txt";

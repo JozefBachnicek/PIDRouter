@@ -91,12 +91,9 @@ int main() {
     
     //Generate the stopmanager - that is done always
     StopManager stopManager;
-    
-    //To be handled by dataHandler class (that will hold all the data files names, etc.)
-    std::string stopFileName = "stops.txt";
 
     //loadStopState is an int that is 0 for success, 1 for fail for now (int for future considerations)
-    int loadStopsState = stopManager.loadStops(extractedFolderPath, stopFileName);
+    int loadStopsState = stopManager.loadStops(fm.stopFile);
 
     if (loadStopsState == 1) {
         //Loading stops failed for whatever reason, throw error

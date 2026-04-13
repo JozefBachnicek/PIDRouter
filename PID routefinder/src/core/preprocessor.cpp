@@ -26,14 +26,13 @@ int StopManager::getInternalID(std::string gtfsID) {
 	return -2;
 }
 
-int StopManager::loadStops(std::filesystem::path & extractedFolderPath, std::string & fileName) {
+int StopManager::loadStops(std::filesystem::path & stopFile) {
 	
-	std::filesystem::path stopFile = extractedFolderPath / STOPFILENAME;
 	std::ifstream stopStream(stopFile);
 
 	//Check if file opened successfully
 	if (!stopStream.is_open()) {
-		std::cerr << "Error: Could not open stops.txt at " << stopFile << std::endl;
+		std::cout << "Error: Could not open stops.txt at " << stopFile << std::endl;
 		return 1;
 	}
 

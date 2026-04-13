@@ -97,8 +97,8 @@ struct Route {
 class StopManager {
 
 public:
-	std::string STOPFILENAME = "stops.txt";
-	int loadStops(std::filesystem::path & extractedFolderPath, std::string & fileName);
+
+	int loadStops(std::filesystem::path & stopFile);
 
 	int getInternalID(std::string gtfsID);
 
