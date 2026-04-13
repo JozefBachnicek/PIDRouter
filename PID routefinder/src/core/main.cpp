@@ -10,30 +10,7 @@
 #include "utils/timeutils.h"
 #include "UI/appUI.h"
 
-int stopsLoading(StopManager &stopManager, std::filesystem::path extractedFolderPath, std::string & fileName) {
-    //Args - ref to stopmanager we have for router, path to folder with data, name of stops.txt gtfs data
-    //Loads stop objects to stopmanager using its method 
-
-    std::ifstream stopStream;
-    std::filesystem::path stopsFile = extractedFolderPath / fileName;
-    try {
-        stopStream.open(stopsFile);
-        if (!stopStream.is_open()) {
-            throw std::runtime_error("Could not open stops.txt at path: " + stopsFile.string());
-        }
-        //Handles all specific logic of loading stop to the manager
-        stopManager.loadStops(stopStream);
-        stopStream.close();
-    }
-    catch (const std::exception& e) {
-        std::cerr << "Error during stop loading: " << e.what() << std::endl;
-        return 1;
-    }
-    std::cout << "Stops successfully loaded." << std::endl;
-    return 0;
-}
-
-//* Old test for testing the CSA at console. Given the UI, it can be replaced.
+//* Older test for testing the CSA at console. Given the UI, its mostly obsolete.
 void smallCSAtest(Router& router, StopManager& sm, ConnectionManager& cm,
     std::string depStopGTFS, std::string arrStopGTFS, std::string time) {
 
@@ -85,7 +62,7 @@ int main() {
 
     //Preprocessing
 
-    //Create all the needed paths for the project
+    //Create all the needed paths for the project (to be moved to data handler)
     auto dataPath = Project::GetDataPath();
     std::filesystem::path zipFile = dataPath / "gtfs_data.zip";
     std::filesystem::path versionFile = dataPath / "version.txt";
@@ -109,7 +86,6 @@ int main() {
             downloader.extractData(zipFile, extractedFolderPath);
         }
         catch (const std::exception& e) {
-            //Rather throw error then run with old data
             std::cerr << "Error during zip extraction: " << e.what() << std::endl;
             return 1;
         }
@@ -117,17 +93,24 @@ int main() {
     
     //Generate the stopmanager - that is done always
     StopManager stopManager;
+    
+    //To be handled by dataHandler class (that will hold all the data files names, etc.)
     std::string stopFileName = "stops.txt";
 
     //loadStopState is an int that is 0 for success, 1 for fail for now (int for future considerations)
-    int loadStopsState = stopsLoading(stopManager, extractedFolderPath, stopFileName);
+    int loadStopsState = stopManager.loadStops(extractedFolderPath, stopFileName);
 
     if (loadStopsState == 1) {
-        //Again, cant afford data mismatch
-        std::cout << "Stops failed to load" << std::endl;
-        return 1;
+        //Loading stops failed for whatever reason, throw error
+        std::cerr << "Error during stop loading" << std::endl;
+        return 1;        
     }
+    std::cout << "Stops successfully loaded" << std::endl;
 
+    //
+     
+    
+    //To be cleaned into its respective responsibilites
     //Generate the connections manager 
     //If data didnt change and binary exists, load it from binary
     //If data changed, load it from the .txt file(s)

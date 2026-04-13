@@ -1,4 +1,4 @@
-#ifndef PREPROCESSOR_H
+﻿#ifndef PREPROCESSOR_H
 #define PREPROCESSOR_H
 
 #include <fstream>
@@ -53,12 +53,52 @@ struct stop {
 	int levelID = -1;         //Floor index
 };
 
+struct serviceCalendar {
+	std::string serviceGTFS;
+	int intServiceId = -1;
+
+	std::vector<int> days[7]; //Monday - Sunday
+
+	//In YYYYMMDD
+	int startDate = 0;
+	int endDate = 0;
+};
+
+struct serviceException {
+	std::string serviceGTFS;
+	int intServiceId = -1;
+
+	int exceptionDate = 0; //In YYYYMMDD
+
+	// 0 - undefined
+	// 1 - add service at the given day
+	// 2 - remove service at given day
+	int exceptionType = 0;  
+};
+
+struct Trip {
+	std::string tripGTFS;
+	int intTripId = -1;
+	
+	int routeId = -1;
+	int serviceId = -1;
+	std::string direction;
+
+	//Other stuff (accessibility, bikes...) can be added later
+};
+
+struct Route {
+	std::string routeID;
+	std::string routeShortName;
+
+	//Rest can be added later (full names, coloring stuff)...
+};
 
 class StopManager {
 
 public:
-
-	void loadStops(std::ifstream& stopFile);
+	std::string STOPFILENAME = "stops.txt";
+	int loadStops(std::filesystem::path & extractedFolderPath, std::string & fileName);
 
 	int getInternalID(std::string gtfsID);
 
@@ -78,6 +118,9 @@ private:
 class ConnectionManager {
 public:
 	void loadConnections(std::ifstream& connectionStream, StopManager & sm);
+
+	void loadRoutes(std::ifstream & routeStream); 
+	void loadCalendar(std::ifstream& calendarStream);
 
 	void printConnection(connection con);
 	

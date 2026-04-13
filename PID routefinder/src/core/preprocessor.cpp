@@ -26,19 +26,30 @@ int StopManager::getInternalID(std::string gtfsID) {
 	return -2;
 }
 
+int StopManager::loadStops(std::filesystem::path & extractedFolderPath, std::string & fileName) {
+	
+	std::filesystem::path stopFile = extractedFolderPath / STOPFILENAME;
+	std::ifstream stopStream(stopFile);
 
-void StopManager::loadStops(std::ifstream& stopFile) {
+	//Check if file opened successfully
+	if (!stopStream.is_open()) {
+		std::cerr << "Error: Could not open stops.txt at " << stopFile << std::endl;
+		return 1;
+	}
+
+
 	std::string line;
 	Parser parser;
 	StringUtils stringUtils;
 	
-	//Empty read header line
-	if (!std::getline(stopFile, line)) {
-		return;
+
+	//Empty read header line, if file is empty, return error
+	if (!std::getline(stopStream, line)) {
+		return 1;
 	}
 
 	//Each line is a separately saved platform
-	while (getline(stopFile, line)) {
+	while (getline(stopStream, line)) {
 		if (line.empty()) continue; //Empty line is skipped
 
 		auto data = parser.parseCsvLine(line);
@@ -169,6 +180,15 @@ void StopManager::loadStops(std::ifstream& stopFile) {
 			nodeToPlatforms[s.nodeID].push_back(s.internalID);
 		}
 	}
+
+	return 0;
+
+}
+
+void ConnectionManager::loadRoutes(std::ifstream& routeFile) {
+	std::string line;
+	Parser parser;
+
 
 }
 
