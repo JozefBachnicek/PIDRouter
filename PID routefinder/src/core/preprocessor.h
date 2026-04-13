@@ -87,9 +87,11 @@ struct Trip {
 	//Other stuff (accessibility, bikes...) can be added later
 };
 
-struct Route {
-	std::string routeID;
+struct route {
+	std::string routeGtfsID;
+	int internalID = -1;
 	std::string routeShortName;
+	int routeType;
 
 	//Rest can be added later (full names, coloring stuff)...
 };
@@ -98,7 +100,7 @@ class StopManager {
 
 public:
 
-	int loadStops(std::filesystem::path & stopFile);
+	int loadStops(const std::filesystem::path & stopFile);
 
 	int getInternalID(std::string gtfsID);
 
@@ -119,8 +121,8 @@ class ConnectionManager {
 public:
 	void loadConnections(std::ifstream& connectionStream, StopManager & sm);
 
-	void loadRoutes(std::ifstream & routeStream); 
-	void loadCalendar(std::ifstream& calendarStream);
+	int loadRoutes(const std::filesystem::path& routeFilePath);
+	void loadCalendar(const std::ifstream& calendarStream);
 
 	void printConnection(connection con);
 	
@@ -130,6 +132,10 @@ public:
 	//Saves the mapping from 
 	void saveTripsMapping(const std::filesystem::path& dataPath);
 	void loadTripsMapping(const std::filesystem::path& dataPath);
+
+
+	std::vector<route> routeVector;
+	std::unordered_map<std::string, int> routegtfsToInternal;
 
 	std::vector<connection> connectionsVector;
 	std::vector<std::string> tripInternalToName;

@@ -26,7 +26,7 @@ int StopManager::getInternalID(std::string gtfsID) {
 	return -2;
 }
 
-int StopManager::loadStops(std::filesystem::path & stopFile) {
+int StopManager::loadStops(const std::filesystem::path & stopFile) {
 	
 	std::ifstream stopStream(stopFile);
 
@@ -184,11 +184,57 @@ int StopManager::loadStops(std::filesystem::path & stopFile) {
 
 }
 
-void ConnectionManager::loadRoutes(std::ifstream& routeFile) {
+int ConnectionManager::loadRoutes(const std::filesystem::path& routeFilePath) {
+	std::ifstream routeStream(routeFilePath);
+
+	//Check if file opened successfully
+	if (!routeStream.is_open()) {
+		std::cout << "Error: Could not open routes.txt at " << routeFilePath << std::endl;
+		return 1;
+	}
+
 	std::string line;
 	Parser parser;
 
+	//Empty read header line, if file is empty, return error
+	if (!std::getline(routeStream, line)) {
+		return 1;
+	}
 
+	//Each line is a separate route
+	while (getline(routeStream, line)) {
+		if (line.empty()) continue; //Empty line is skipped
+
+		auto data = parser.parseCsvLine(line);
+		if (data.empty()) continue;
+		if (data.size() < 11) continue; //Invalid line
+
+		//File structure
+		//route_id, agency_id, route_short_name, route_long_name, route_type, route_url, route_color, route_text_color, is_night, is_regional, is_substitute_transport
+		route newRoute;
+
+		//data[0] - routeID
+		newRoute.routeGtfsID = data[0];
+		
+		//data[2] - route short name, or as people know it
+		newRoute.routeShortName = data[2];
+		
+		//Data[4] - route type, see more at GTFS reference (train/bus/ferry/whatever)
+		try {
+			if (!data[4].empty()) newRoute.routeType = std::stoi(std::string(data[4]));
+		}
+		catch (...) {
+			newRoute.routeType = -1;
+		}
+
+		//Append it to the rest of routes
+		newRoute.internalID = static_cast<int>(routeVector.size());
+		routegtfsToInternal[newRoute.routeGtfsID] = newRoute.internalID;
+
+		routeVector.push_back(newRoute);
+	}
+	//Everything is alright 
+	return 0;
 }
 
 void ConnectionManager::printConnection(connection con) {

@@ -102,22 +102,27 @@ int main() {
     }
     std::cout << "Stops successfully loaded" << std::endl;
 
-    //
-     
-    
+
     //To be cleaned into its respective responsibilites
     //Generate the connections manager 
     //If data didnt change and binary exists, load it from binary
     //If data changed, load it from the .txt file(s)
 
-    ConnectionManager connectionManager;
+    ConnectionManager cm;
+
+    //Load Routes
+    if (cm.loadRoutes(fm.routesFile)) {
+        std::cerr << "Error during routes loading" << std::endl;
+    }
+    std::cout << "Roads successfully loaded" << std::endl;
+
     std::filesystem::path connectionsBinPath = dataPath / "connections.bin";
     std::filesystem::path tripMapBinPath = dataPath / "tripsMapping.bin";
     
     if (!wasChanged && std::filesystem::exists(connectionsBinPath) && std::filesystem::exists(tripMapBinPath)){
         //We have current data that can be loaded from binary
-        connectionManager.loadBinary(connectionsBinPath);
-        connectionManager.loadTripsMapping(tripMapBinPath);
+        cm.loadBinary(connectionsBinPath);
+        cm.loadTripsMapping(tripMapBinPath);
     }
     else {
         //Data changed, long load from file
@@ -132,7 +137,7 @@ int main() {
             }
             std::cout << "Loading connections, this may take a while" << std::endl;
             //Handle the logic to the connections stream
-            connectionManager.loadConnections(connectionsStream, stopManager);
+            cm.loadConnections(connectionsStream, stopManager);
             connectionsStream.close();
         }
         catch (const std::exception& e) {
@@ -143,8 +148,8 @@ int main() {
 
         //Save binary
         try {
-            connectionManager.saveBinary(connectionsBinPath);
-            connectionManager.saveTripsMapping(tripMapBinPath);
+            cm.saveBinary(connectionsBinPath);
+            cm.saveTripsMapping(tripMapBinPath);
         }
         catch (const std::exception & e) {
             std::cerr << "Binary connections file failed to save" << e.what() << std::endl;
@@ -159,14 +164,15 @@ int main() {
 
 
     int stopCount = stopManager.stopsVector.size();
-    int tripCount = connectionManager.tripInternalToName.size();
+    int tripCount = cm.tripInternalToName.size();
 
     //The public transport router itself
-    Router router(connectionManager.connectionsVector, stopCount, tripCount, stopManager, connectionManager);
+    Router router(cm.connectionsVector, stopCount, tripCount, stopManager, cm);
     
     
     //Testing CSA at console - whether we get valid connection array
-    
+    //Currently not needed
+    /*
     //Strasnicka - Veleslavin
     smallCSAtest(router, stopManager, connectionManager,
         "U713Z102P", "U462Z102P", "07:30:00");
@@ -185,7 +191,7 @@ int main() {
     //Praha hl.n - Kolín
     smallCSAtest(router, stopManager, connectionManager,
         "U142Z301", "U2816Z301", "7:30:00");
-        
+        */
 
     
     
