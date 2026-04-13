@@ -116,6 +116,12 @@ int main() {
     }
     std::cout << "Roads successfully loaded" << std::endl;
 
+    //Load calendar
+    if (cm.loadRoutes(fm.calendarFile)) {
+        std::cerr << "Error during calendar loading" << std::endl;
+    }
+    std::cout << "Calendar successfully loaded" << std::endl;
+
     std::filesystem::path connectionsBinPath = dataPath / "connections.bin";
     std::filesystem::path tripMapBinPath = dataPath / "tripsMapping.bin";
     

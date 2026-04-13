@@ -54,10 +54,10 @@ struct stop {
 };
 
 struct serviceCalendar {
-	std::string serviceGTFS;
-	int intServiceId = -1;
+	std::string serviceGtfsId;
+	int internalServiceID = -1;
 
-	std::vector<int> days[7]; //Monday - Sunday
+	bool days[7] = { false }; //Monday - Sunday
 
 	//In YYYYMMDD
 	int startDate = 0;
@@ -122,7 +122,7 @@ public:
 	void loadConnections(std::ifstream& connectionStream, StopManager & sm);
 
 	int loadRoutes(const std::filesystem::path& routeFilePath);
-	void loadCalendar(const std::ifstream& calendarStream);
+	int loadCalendar(const std::filesystem::path & calendarFilePath);
 
 	void printConnection(connection con);
 	
@@ -136,6 +136,9 @@ public:
 
 	std::vector<route> routeVector;
 	std::unordered_map<std::string, int> routegtfsToInternal;
+
+	std::vector<serviceCalendar> calendarVector;
+	std::unordered_map<std::string, int> calendarGtfsToInternal;
 
 	std::vector<connection> connectionsVector;
 	std::vector<std::string> tripInternalToName;

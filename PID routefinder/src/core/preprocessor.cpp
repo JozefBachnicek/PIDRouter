@@ -237,6 +237,70 @@ int ConnectionManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 	return 0;
 }
 
+int ConnectionManager::loadCalendar(const std::filesystem::path& calendarFilePath) {
+	std::ifstream calendarStream(calendarFilePath);
+
+	//Check if file opened successfully
+	if (!calendarStream.is_open()) {
+		std::cout << "Error: Could not open calendar.txt at " << calendarFilePath << std::endl;
+		return 1;
+	}
+
+	std::string line;
+	Parser parser;
+
+	//Empty read header line, if file is empty, return error
+	if (!std::getline(calendarStream, line)) {
+		return 1;
+	}
+
+	//Each line is a separate route
+	while (getline(calendarStream, line)) {
+		if (line.empty()) continue; //Empty line is skipped
+
+		auto data = parser.parseCsvLine(line);
+		if (data.empty()) continue;
+		if (data.size() < 10) continue; //Invalid line
+
+		//File structure
+		//service_id, monday, tuesday, wednesday, thursday, friday, saturday, sunday, start_date, end_date
+
+		serviceCalendar newService;
+
+		//data[0] - serviceID
+		newService.serviceGtfsId = data[0];
+
+		//Data[1:8] are days in the week
+		for (int i = 0; i < 7; i++) {
+			newService.days[i] = (data[i + 1] == "1");
+		}
+
+		//Data[8] - date from
+		try {
+			if (!data[8].empty()) newService.startDate = std::stoi(std::string(data[8]));
+		}
+		catch (...) {
+			continue;
+		}
+
+		//Data[9] - date til
+		try {
+			if (!data[9].empty()) newService.endDate = std::stoi(std::string(data[9]));
+		}
+		catch (...) {
+			continue;
+		}
+
+		//Append it to the rest of routes
+		newService.internalServiceID = static_cast<int>(calendarVector.size());
+		calendarGtfsToInternal[newService.serviceGtfsId] = newService.internalServiceID;
+
+		calendarVector.push_back(newService);
+	}
+	//Everything is alright 
+	return 0;
+}
+
 void ConnectionManager::printConnection(connection con) {
 	std::cout << "Dep. ID " << con.departureStopID
 		<< "Arr. ID " << con.arrivalStopID
