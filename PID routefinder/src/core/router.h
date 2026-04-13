@@ -15,6 +15,8 @@ struct JourneyQuerry {
 	int arrivalStopID = -1;
 	int maxTransfers = 5;
 
+	int depDate = 0; //In YYYYMMDD format
+
 	//Todo add all the accessibility, etc. flags.
 };
 

@@ -37,6 +37,13 @@ private:
     int departureHour;
     int departureMinute;
 
+    std::vector<std::string> dateLabels;  //What user sees
+    std::vector<int> dateValues;            //What it actually is in YYYYMMDD format
+    int selectedDateIndex;
+
+    //Generating user date options at startup
+    void generateDateOptions();
+
     void updateFilteredStops(const char* buffer, std::vector<const stop*>& targetList);
 
     //Screen drawing

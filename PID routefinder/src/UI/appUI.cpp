@@ -12,11 +12,14 @@
 //Initialize state in the constructor
 AppUI::AppUI(Router& r, StopManager& s)
     : router(r), sm(s), departureStopID(-1), arrivalStopID(-1),
-    maxTransfers(5), searchCompleted(false), routeFound(false), departureHour(8), departureMinute(0) {
+    maxTransfers(5), searchCompleted(false), routeFound(false), 
+    departureHour(8), departureMinute(0), selectedDateIndex(0) {
+
+    generateDateOptions();
 }
 
 void AppUI::run() {
-    sf::RenderWindow window(sf::VideoMode(1024, 768), "PID Route Finder");
+    sf::RenderWindow window(sf::VideoMode(1200, 800), "PID Route Finder");
     window.setFramerateLimit(60);
     ImGui::SFML::Init(window);
 
@@ -93,12 +96,53 @@ void AppUI::updateFilteredStops(const char* buffer, std::vector<const stop*>& ta
     }
 }
 
+#include <chrono>
+#include <ctime>
+
+void AppUI::generateDateOptions() {
+    dateLabels.clear();
+    dateValues.clear();
+
+    //Get current time
+    auto now = std::chrono::system_clock::now();
+    std::time_t now_c = std::chrono::system_clock::to_time_t(now);
+    std::tm* localTime = std::localtime(&now_c);
+
+    for (int i = 0; i < 10; ++i) {
+        //Calculate the future date
+        auto futureTime = now + std::chrono::hours(i * 24);
+        std::time_t future_c = std::chrono::system_clock::to_time_t(futureTime);
+        std::tm* future_tm = std::localtime(&future_c);
+
+        //Generate the integer value (YYYYMMDD)
+        int year = future_tm->tm_year + 1900;
+        int month = future_tm->tm_mon + 1;
+        int day = future_tm->tm_mday;
+        int yyyymmdd = (year * 10000) + (month * 100) + day;
+        dateValues.push_back(yyyymmdd);
+
+        //Add better labels for today/tomorrow
+        if (i == 0) {
+            dateLabels.push_back("Today");
+        }
+        else if (i == 1) {
+            dateLabels.push_back("Tomorrow");
+        }
+        else {
+            char buffer[32];
+            // Output is "DD.MM"
+            snprintf(buffer, sizeof(buffer), "%02d.%02d", day, month);
+            dateLabels.push_back(std::string(buffer));
+        }
+    }
+}
+
 void AppUI::drawMainWindow() {
     //Force Imgui to SFML window
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
 
     //Force the window to take up the whole screen
-    ImGui::SetNextWindowSize(ImVec2(1024.0f, 768.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(1200.0f, 800.0f), ImGuiCond_Always);
 
     // Add flags to prevent the user from moving or collapsing it accidentally
     ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
@@ -169,6 +213,29 @@ void AppUI::drawMainWindow() {
         if (departureMinute > 59) departureMinute = 0;
         if (departureMinute < 0) departureMinute = 55;
     }
+
+    //Date dropdown
+    ImGui::Text("Departure Date:");
+
+    // The Combo box displays the currently selected label
+    if (ImGui::BeginCombo("##DateCombo", dateLabels[selectedDateIndex].c_str())) {
+
+        for (int i = 0; i < dateLabels.size(); ++i) {
+            bool isSelected = (selectedDateIndex == i);
+
+            // Draw the selectable item
+            if (ImGui::Selectable(dateLabels[i].c_str(), isSelected)) {
+                selectedDateIndex = i; // Update selection if clicked
+            }
+
+            // Keep focus on the selected item
+            if (isSelected) {
+                ImGui::SetItemDefaultFocus();
+            }
+        }
+        ImGui::EndCombo();
+    }
+
     ImGui::PopItemWidth();
     ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);
 
@@ -185,6 +252,7 @@ void AppUI::drawMainWindow() {
             querry.depTimeHour = departureHour;
             querry.depTimeMin = departureMinute;
             querry.maxTransfers = maxTransfers;
+            querry.depDate = dateValues[selectedDateIndex];
             
             currentRoute = router.routerQuerry(querry);
             searchCompleted = true;
