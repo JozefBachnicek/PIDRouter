@@ -60,19 +60,19 @@ int main() {
     //So win- console handles UTF-8 for debug stuff
     setupConsoleEncoding();
 
-    //Preprocessing
+    // -------- Preprocessing -----------
 
-    //Create all the needed paths for the project (to be moved to data handler)
-    auto dataPath = Project::GetDataPath();
-    std::filesystem::path zipFile = dataPath / "gtfs_data.zip";
-    std::filesystem::path versionFile = dataPath / "version.txt";
-    std::filesystem::path extractedFolderPath = dataPath / "extracted";
+    //Create all the needed paths for the project
     
-    //Create folder to extract data to (if needed)
-    if (!std::filesystem::exists(extractedFolderPath)) {
-        std::filesystem::create_directories(extractedFolderPath);
-    }
+    auto dataPath = Project::GetDataPath();
+    FileManager fm(dataPath);
 
+    std::filesystem::path zipFile = fm.zipDataPath;
+    std::filesystem::path versionFile = fm.versionFilePath;
+    std::filesystem::path extractedFolderPath = fm.extractedFolderPath;
+    
+    fm.setupExtractedFolder();
+    
     //Downloader handles download to downloader.
     //It downloads data and switches flag if needed
     GTFSDownloader downloader;
