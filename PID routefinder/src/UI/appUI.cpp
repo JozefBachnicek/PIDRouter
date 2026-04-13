@@ -70,60 +70,37 @@ void AppUI::run() {
 void AppUI::updateFilteredStops(const char* buffer, std::vector<const stop*>& targetList) {
 
     targetList.clear();
-
-
-    // 1. Normalize the search query once (e.g., "Nádr" -> "nadr")
-
+    // Normalize the search query once (e.g., "Nádr" -> "nadr")
     std::string normSearch = stringUtils.normalizeString(buffer);
-
     if (normSearch.empty()) return;
 
-
     // To keep track of unique names in this specific search result
-
     std::unordered_set<std::string> seenNames;
 
-
     for (const auto& stop : sm.stopsVector) {
-
         if (stop.locationType != 0 || stop.commonName.empty()) continue;
-
-
+        
         std::string normStop = stop.normalizedName;
-
-
-        // 3. Search inside the normalized string
-
+        //Search inside the normalized string
         if (normStop.find(normSearch) != std::string::npos) {
-
-
-            // Only add if we haven't added a stop with this "Pretty Name" yet
-
+            // Only add if we haven't added a stop with this name yet
             if (seenNames.find(stop.commonName) == seenNames.end()) {
-
                 targetList.push_back(&stop);
-
                 seenNames.insert(stop.commonName);
-
             }
-
         }
-
-
-        if (targetList.size() > 50) break;
-
+        if (targetList.size() > 20) break;
     }
-
 }
 
 void AppUI::drawMainWindow() {
-    // 1. Force the window to the top-left corner of the SFML window
+    //Force Imgui to SFML window
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
 
-    // 2. (Optional) Force the window to take up the whole screen
+    //Force the window to take up the whole screen
     ImGui::SetNextWindowSize(ImVec2(1024.0f, 768.0f), ImGuiCond_Always);
 
-    // 3. Add flags to prevent the user from moving or collapsing it accidentally
+    // Add flags to prevent the user from moving or collapsing it accidentally
     ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
 
     ImGui::Begin("Route Planner", nullptr, windowFlags);
