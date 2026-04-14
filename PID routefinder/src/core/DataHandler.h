@@ -4,6 +4,8 @@
 #include <string>
 #include <filesystem>
 
+#include "preprocessor.h"
+
 //Class that handles all file name constants
 class FileManager {
 public:
@@ -37,6 +39,10 @@ public:
     std::filesystem::path tripsFile = extractedFolderPath / "trips.txt";
 
     std::filesystem::path stopTimesFile = extractedFolderPath / "stop_times.txt";
+    std::filesystem::path connectionsBinary = dataPath / "connections.bin";
+
+    void saveBinary(const std::vector<connection>& connections);
+    void loadBinary(std::vector<connection>& connections);
 
 };
 
