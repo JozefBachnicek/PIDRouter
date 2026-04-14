@@ -102,31 +102,35 @@ int main() {
     }
     std::cout << "Stops successfully loaded" << std::endl;
 
-
-    //To be cleaned into its respective responsibilites
-    //Generate the connections manager 
-    //If data didnt change and binary exists, load it from binary
-    //If data changed, load it from the .txt file(s)
-
     ConnectionManager cm;
 
     //Load Routes
     if (cm.loadRoutes(fm.routesFile)) {
         std::cerr << "Error during routes loading" << std::endl;
+        return 1;
     }
     std::cout << "Roads successfully loaded" << std::endl;
 
     //Load calendar
     if (cm.loadCalendar(fm.calendarFile)) {
         std::cerr << "Error during calendar loading" << std::endl;
+        return 1;
     }
     std::cout << "Calendar successfully loaded" << std::endl;
 
     //Load calendar dates (containing all the exceptions)
     if (cm.loadCalendarDates(fm.calendarDatesFile)) {
         std::cerr << "Error during calendar dates (exceptions) loading" << std::endl;
+        return 1;
     }
     std::cout << "Calendar dates/exceptions successfully loaded" << std::endl;
+
+    //Load trips
+    if (cm.loadTrips(fm.tripsFile)) {
+        std::cerr << "Error during trips loading" << std::endl;
+        return 1;
+    }
+    std::cout << "Trips successfully loaded" << std::endl;
 
     std::filesystem::path connectionsBinPath = dataPath / "connections.bin";
     std::filesystem::path tripMapBinPath = dataPath / "tripsMapping.bin";

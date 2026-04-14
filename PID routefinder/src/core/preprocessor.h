@@ -76,8 +76,8 @@ struct serviceException {
 };
 
 struct Trip {
-	std::string tripGTFS;
-	int intTripId = -1;
+	std::string tripGtfs;
+	int internalID = -1;
 	
 	int routeId = -1;
 	int serviceId = -1;
@@ -123,6 +123,7 @@ public:
 	int loadRoutes(const std::filesystem::path& routeFilePath);
 	int loadCalendar(const std::filesystem::path & calendarFilePath);
 	int loadCalendarDates(const std::filesystem::path& calendarDateFilePath);
+	int loadTrips(const std::filesystem::path& tripsFilePath);
 
 	void printConnection(connection con);
 	
@@ -141,6 +142,9 @@ public:
 	std::unordered_map<std::string, int> calendarGtfsToInternal;
 	// Outer index = internalServiceID
 	std::vector<std::vector<serviceException>> calendarExceptions;
+
+	std::vector<Trip> tripsVector;
+	std::unordered_map<std::string, int> tripGtfsToInternal;
 
 	std::vector<connection> connectionsVector;
 	std::vector<std::string> tripInternalToName;

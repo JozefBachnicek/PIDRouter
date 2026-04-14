@@ -280,7 +280,7 @@ int ConnectionManager::loadCalendar(const std::filesystem::path& calendarFilePat
 			if (!data[8].empty()) newService.startDate = std::stoi(std::string(data[8]));
 		}
 		catch (...) {
-			continue;
+			return 1;
 		}
 
 		//Data[9] - date til
@@ -288,7 +288,7 @@ int ConnectionManager::loadCalendar(const std::filesystem::path& calendarFilePat
 			if (!data[9].empty()) newService.endDate = std::stoi(std::string(data[9]));
 		}
 		catch (...) {
-			continue;
+			return 1;
 		}
 
 		//Append it to the rest of routes
@@ -298,6 +298,7 @@ int ConnectionManager::loadCalendar(const std::filesystem::path& calendarFilePat
 		calendarVector.push_back(newService);
 		calendarExceptions.resize(calendarVector.size());
 	}
+	calendarExceptions.resize(calendarVector.size());
 	//Everything is alright 
 	return 0;
 }
@@ -349,6 +350,65 @@ int ConnectionManager::loadCalendarDates(const std::filesystem::path& calendarDa
 
 	return 0;
 }
+
+int ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
+	std::ifstream tripsStream(tripsFilePath);
+
+	if (!tripsStream.is_open()) {
+		std::cout << "Error: Could not open trips.txt at " << tripsFilePath << std::endl;
+		return 1;
+	}
+
+	std::string line;
+	Parser parser;
+
+	//Skip header, if empty, throw error
+	if (!std::getline(tripsStream, line)) return 1;
+
+	//There are roughly 86000 trips in the file 
+	tripsVector.reserve(90000);
+	while (std::getline(tripsStream, line)) {
+		if (line.empty()) continue;
+
+		auto data = parser.parseCsvLine(line);
+		if (data.size() < 10) continue;
+
+		//File structure
+		//route_id, service_id, trip_id, trip_headsign, trip_short_name, direction_id, 
+		//block_id, shape_id, wheelchair_accessible, bikes_allowed, exceptional, sub_agency_id, headsign_icons
+		
+		Trip newTrip;
+
+		//data[0] is gtfs routeId, save only the integer (we already loaded routes)
+		auto routeIt = routegtfsToInternal.find(std::string(data[0]));
+		//data[1] is service id, matching the trip to a service (and therefore when it runs)
+		auto serviceIt = calendarGtfsToInternal.find(std::string(data[1]));
+
+		//If any of those are missing, skip it as it is an invalid trip
+		if (routeIt == routegtfsToInternal.end() || serviceIt == calendarGtfsToInternal.end()) {
+			continue;
+		}
+
+		if (routeIt != routegtfsToInternal.end()) newTrip.routeId = routeIt->second;
+		if (serviceIt != calendarGtfsToInternal.end()) newTrip.serviceId = serviceIt->second;
+
+		//data[2] is gtfs id of the given trip
+		newTrip.tripGtfs = data[2];
+
+		//Data[3] - destination of the vehicle ("sign at top of the tram")
+		newTrip.direction = data[3];
+
+		
+		//Append it to the rest of trips
+		newTrip.internalID = static_cast<int>(tripsVector.size());
+		tripGtfsToInternal[newTrip.tripGtfs] = newTrip.internalID;
+
+		tripsVector.push_back(newTrip);
+	}
+
+	return 0;
+}
+	
 
 void ConnectionManager::printConnection(connection con) {
 	std::cout << "Dep. ID " << con.departureStopID
