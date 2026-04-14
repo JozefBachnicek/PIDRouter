@@ -1,6 +1,6 @@
 **Prague Public Transport Route Finder**
 
-C++ Project, that uses Prague's open data in General Transit Feed Specification (GTFS) to allow user searching routes in Prague's public transport network.
+C++ Project, that uses Prague's open data in General Transit Feed Specification (GTFS) to allow user searching routes in Prague's public transport network using Connection Scan Algorithm. 
 Supported on Windows and Linux.
 
 File structure:
