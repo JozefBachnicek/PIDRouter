@@ -21,6 +21,8 @@ AppUI::AppUI(Router& r, StopManager& s)
 void AppUI::run() {
     sf::RenderWindow window(sf::VideoMode(1200, 800), "PID Route Finder");
     window.setFramerateLimit(60);
+
+    window.requestFocus();
     ImGui::SFML::Init(window);
 
     ImGui::GetIO().FontGlobalScale = 1.0f;
