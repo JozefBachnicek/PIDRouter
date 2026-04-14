@@ -10,7 +10,7 @@ src/utils - various smaller things, such as small csv parser or text normaliser.
 
 Documentation:
 User docu - todo
-Pragram docu - todo
+Program docu - todo
 
 For build (old):
 
