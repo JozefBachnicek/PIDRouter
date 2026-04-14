@@ -66,7 +66,6 @@ struct serviceCalendar {
 
 struct serviceException {
 	std::string serviceGTFS;
-	int intServiceId = -1;
 
 	int exceptionDate = 0; //In YYYYMMDD
 
@@ -123,6 +122,7 @@ public:
 
 	int loadRoutes(const std::filesystem::path& routeFilePath);
 	int loadCalendar(const std::filesystem::path & calendarFilePath);
+	int loadCalendarDates(const std::filesystem::path& calendarDateFilePath);
 
 	void printConnection(connection con);
 	
@@ -139,6 +139,8 @@ public:
 
 	std::vector<serviceCalendar> calendarVector;
 	std::unordered_map<std::string, int> calendarGtfsToInternal;
+	// Outer index = internalServiceID
+	std::vector<std::vector<serviceException>> calendarExceptions;
 
 	std::vector<connection> connectionsVector;
 	std::vector<std::string> tripInternalToName;

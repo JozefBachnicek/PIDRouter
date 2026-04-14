@@ -296,8 +296,57 @@ int ConnectionManager::loadCalendar(const std::filesystem::path& calendarFilePat
 		calendarGtfsToInternal[newService.serviceGtfsId] = newService.internalServiceID;
 
 		calendarVector.push_back(newService);
+		calendarExceptions.resize(calendarVector.size());
 	}
 	//Everything is alright 
+	return 0;
+}
+
+int ConnectionManager::loadCalendarDates(const std::filesystem::path& calendarDatesPath) {
+	std::ifstream datesStream(calendarDatesPath);
+
+	if (!datesStream.is_open()) {
+		std::cout << "Error: Could not open calendar_dates.txt at " << calendarDatesPath << std::endl;
+		return 1;
+	}
+
+	std::string line;
+	Parser parser;
+
+	//Skip header, if empty, throw error
+	if (!std::getline(datesStream, line)) return 1;
+
+	while (std::getline(datesStream, line)) {
+		if (line.empty()) continue;
+
+		auto data = parser.parseCsvLine(line);
+		if (data.size() < 3) continue;
+
+		//File structure: service_id, date, exception_type
+		std::string serviceGtfsId(data[0]);
+
+		//Find internalService ID
+		auto it = calendarGtfsToInternal.find(serviceGtfsId);
+		if (it == calendarGtfsToInternal.end()) {
+			continue; //Exception for a service we don't have, ignore
+		}
+
+		int internalServiceID = it->second;
+
+		// Create the exception
+		serviceException newException;
+		try {
+			newException.exceptionDate = std::stoi(std::string(data[1]));
+			newException.exceptionType = std::stoi(std::string(data[2]));
+		}
+		catch (...) {
+			continue; //Skip malformed lines
+		}
+
+		// Add it to the correct service's exception list
+		calendarExceptions[internalServiceID].push_back(newException);
+	}
+
 	return 0;
 }
 
