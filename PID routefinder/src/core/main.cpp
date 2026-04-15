@@ -139,19 +139,12 @@ int main() {
         
     }
     else {
-        //Data changed, long load from file
-        std::ifstream connectionsStream;
-        std::filesystem::path stopTimesFile = extractedFolderPath / "stop_times.txt";
-        
-        //Try loading connections to connection manager from the file
-        try {
-            cm.loadConnections(fm.stopTimesFile, stopManager);
-        }
-        catch (const std::exception& e) {
-            //No binary, no valid connection files, throw error
-            std::cerr << "Error during connection loading: " << e.what() << std::endl;
+        //Data changed, long load from file   
+        if (cm.loadConnections(fm.stopTimesFile, stopManager)) {
+            std::cerr << "Error during trips loading" << std::endl;
             return 1;
         }
+        std::cout << "Trips successfully loaded" << std::endl;
 
         //Save binary
         try {
