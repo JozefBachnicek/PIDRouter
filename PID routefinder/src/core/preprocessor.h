@@ -106,6 +106,11 @@ public:
 
 	void printStop(const stop & s);
 
+	//Filter stops by a user search string. Puts pointers to matching stops into targetList.
+	//Keeps at most 20 results and deduplicates by commonName.
+	void filterStops(const char* buffer, std::vector<const stop*>& targetList);
+
+
 	std::vector<stop> stopsVector;
 	std::map<int, int> nodeIdToInternalId;
 	std::unordered_map<std::string, int> gtfsToInternal;

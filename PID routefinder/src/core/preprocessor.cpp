@@ -1,6 +1,6 @@
 ﻿#include "preprocessor.h"
 
-
+#include <unordered_set>
 
 void StopManager::printStop(const stop& s) {
 	//Old version for the old stop struct (less data), is backwards compatible
@@ -520,7 +520,31 @@ int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, 
 		});
 
 	return 0;
+}
 
+void StopManager::filterStops(const char* buffer, std::vector<const stop*>& targetList) {
+    targetList.clear();
+    // Normalize the search query once (e.g., "Nádr" -> "nadr")
+    std::string normSearch = StringUtils::normalizeString(buffer);
+    if (normSearch.empty()) return;
+
+    // To keep track of unique names in this specific search result
+    std::unordered_set<std::string> seenNames;
+
+    for (const auto& stop : stopsVector) {
+        if (stop.locationType != 0 || stop.commonName.empty()) continue;
+        
+        std::string normStop = stop.normalizedName;
+        //Search inside the normalized string
+        if (normStop.find(normSearch) != std::string::npos) {
+            // Only add if we haven't added a stop with this name yet
+            if (seenNames.find(stop.commonName) == seenNames.end()) {
+                targetList.push_back(&stop);
+                seenNames.insert(stop.commonName);
+            }
+        }
+        if (targetList.size() > 20) break;
+    }
 }
 
 

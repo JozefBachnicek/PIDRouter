@@ -8,6 +8,8 @@
 
 #include <string>
 #include <unordered_set>
+#include <chrono>
+#include <ctime>
 
 //Initialize state in the constructor
 AppUI::AppUI(Router& r, StopManager& s)
@@ -19,7 +21,7 @@ AppUI::AppUI(Router& r, StopManager& s)
 }
 
 void AppUI::run() {
-    sf::RenderWindow window(sf::VideoMode(1200, 800), "PID Route Finder");
+    sf::RenderWindow window(sf::VideoMode(1200, 900), "PID Route Finder");
     window.setFramerateLimit(60);
 
     window.requestFocus();
@@ -71,35 +73,7 @@ void AppUI::run() {
     ImGui::SFML::Shutdown();
 }
 
-//To be moved to stopmanager (to separate UI and stop/routing logic)
-void AppUI::updateFilteredStops(const char* buffer, std::vector<const stop*>& targetList) {
 
-    targetList.clear();
-    // Normalize the search query once (e.g., "Nádr" -> "nadr")
-    std::string normSearch = stringUtils.normalizeString(buffer);
-    if (normSearch.empty()) return;
-
-    // To keep track of unique names in this specific search result
-    std::unordered_set<std::string> seenNames;
-
-    for (const auto& stop : sm.stopsVector) {
-        if (stop.locationType != 0 || stop.commonName.empty()) continue;
-        
-        std::string normStop = stop.normalizedName;
-        //Search inside the normalized string
-        if (normStop.find(normSearch) != std::string::npos) {
-            // Only add if we haven't added a stop with this name yet
-            if (seenNames.find(stop.commonName) == seenNames.end()) {
-                targetList.push_back(&stop);
-                seenNames.insert(stop.commonName);
-            }
-        }
-        if (targetList.size() > 20) break;
-    }
-}
-
-#include <chrono>
-#include <ctime>
 
 void AppUI::generateDateOptions() {
     dateLabels.clear();
@@ -157,7 +131,7 @@ void AppUI::drawMainWindow() {
     
     //InputText returns true only when user types, so it runs only when needed
     if (ImGui::InputText("##SearchField", depSearchBuf, sizeof(depSearchBuf))) {
-        updateFilteredStops(depSearchBuf, filteredDepStops);
+        sm.filterStops(depSearchBuf, filteredDepStops);
     }
 
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
@@ -166,7 +140,7 @@ void AppUI::drawMainWindow() {
             if (ImGui::Selectable(stop->commonName.c_str(), isSelected)) {
                 departureStopID = stop->internalID;
                 strncpy_s(depSearchBuf, stop->commonName.c_str(), sizeof(depSearchBuf) - 1);
-                updateFilteredStops(depSearchBuf, filteredDepStops);
+                sm.filterStops(depSearchBuf, filteredDepStops);
             }
         }
         ImGui::EndListBox();
@@ -180,7 +154,7 @@ void AppUI::drawMainWindow() {
     ImGui::Text("Arrival:");
     
     if (ImGui::InputText("##SearchField", arrSearchBuf, sizeof(arrSearchBuf))) {
-        updateFilteredStops(arrSearchBuf, filteredArrStops);
+        sm.filterStops(arrSearchBuf, filteredArrStops);
     }
 
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
@@ -189,7 +163,7 @@ void AppUI::drawMainWindow() {
             if (ImGui::Selectable(stop->commonName.c_str(), isSelected)) {
                 arrivalStopID = stop->internalID; 
                 strncpy_s(arrSearchBuf, stop->commonName.c_str(), sizeof(arrSearchBuf) - 1);
-                updateFilteredStops(arrSearchBuf, filteredArrStops);
+                sm.filterStops(arrSearchBuf, filteredArrStops);
             }
         }
         ImGui::EndListBox();

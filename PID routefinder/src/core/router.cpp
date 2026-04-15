@@ -3,7 +3,6 @@
 
 std::vector<JourneyLeg> Router::routerQuerry(JourneyQuerry querry) {
 
-
     std::vector<connection> connVector = connectionScan(querry);
 
     std::vector querryResult = humanizeSearchResult(connVector);

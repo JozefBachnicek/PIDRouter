@@ -44,8 +44,6 @@ private:
     //Generating user date options at startup
     void generateDateOptions();
 
-    void updateFilteredStops(const char* buffer, std::vector<const stop*>& targetList);
-
     //Screen drawing
     void drawMainWindow();
 };
