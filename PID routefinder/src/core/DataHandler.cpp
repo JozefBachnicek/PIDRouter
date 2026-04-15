@@ -12,10 +12,11 @@
 namespace fs = std::filesystem;
 
 bool FileManager::syncData() {
-    
+
     cpr::Header header;
     std::string localDateString = "";
 
+    //If version file exists, then prepare the header
     if (fs::exists(versionFilePath)) {
         std::ifstream versionFile(versionFilePath);
         std::getline(versionFile, localDateString);
@@ -26,36 +27,42 @@ bool FileManager::syncData() {
     }
 
     std::cout << "Checking for updates..." << std::endl;
-    cpr::Response r = cpr::Get(cpr::Url{ PID_URL }, header);
 
-    
-    if (r.status_code == 304) {
-        //Local file is still the latest
-        
+    //Check status
+    cpr::Response check = cpr::Head(cpr::Url{ PID_URL }, header);
+
+    if (check.status_code == 304) {
         std::cout << "Local file is still the latest" << std::endl;
         return false;
     }
 
-    // Server has a new file
-    if (r.status_code == 200) {
-        std::cout << "Loading new data, this may take a few seconds" << std::endl;
-        // Save the ZIP
+    //Server has a new file
+    if (check.status_code == 200) {
+        std::cout << "Loading new data, this may take a few seconds..." << std::endl;
+
         std::ofstream ofs(zipDataPath, std::ios::binary);
-        ofs << r.text;
 
-        // Save the NEW date string sent by the server for next time
-        std::string serverDate = r.header["Last-Modified"];
-        if (!serverDate.empty()) {
-            std::ofstream vfs(versionFilePath);
-            vfs << serverDate;
+        cpr::Response r = cpr::Download(ofs, cpr::Url{ PID_URL }, header);
+
+        //If the download was successful, update the version file
+        if (r.status_code == 200) {
+            std::string serverDate = r.header["Last-Modified"];
+            if (!serverDate.empty()) {
+                std::ofstream vfs(versionFilePath, std::ios::trunc);
+                vfs << serverDate;
+            }
+
+            std::cout << "New version downloaded and version.txt updated." << std::endl;
+            std::cout << zipDataPath << std::endl;
+            return true;
         }
-
-        std::cout << "New version downloaded and version.txt updated." << std::endl;
-        std::cout << zipDataPath << std::endl;
-        return true;
+        else {
+            std::cerr << "Streaming download failed. HTTP: " << r.status_code << std::endl;
+            return false;
+        }
     }
 
-    std::cerr << "Download failed. HTTP: " << r.status_code << std::endl;
+    std::cerr << "Update check failed. HTTP: " << check.status_code << std::endl;
     return false;
 }
     
