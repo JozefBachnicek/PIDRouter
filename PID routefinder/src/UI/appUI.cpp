@@ -278,8 +278,8 @@ void AppUI::drawMainWindow() {
                 ImGui::TextColored(ImVec4(0.2f, 0.8f, 0.2f, 1.0f), " | Vehicle: %s", leg.lineName.c_str());
 
                 // Bottom row: Stops
-                ImGui::Text("From: %s", leg.depStopName.c_str());
-                ImGui::Text("To:   %s", leg.arrStopName.c_str());
+                ImGui::Text("From: %s; Platform: %s", leg.depStopName.c_str(), leg.depPlatformName.c_str());
+                ImGui::Text("To:   %s; Platform: %s", leg.arrStopName.c_str(), leg.arrPlatformName.c_str());
 
                 ImGui::EndChild();
                 ImGui::PopID();
