@@ -60,42 +60,36 @@ bool FileManager::syncData() {
 }
     
 void FileManager::extractData() {
-    // Ensure the extraction directory exists
     fs::create_directories(extractedFolderPath);
-
     std::cout << "Extracting files..." << std::endl;
 
-    // List of files you specifically want to pull out
     std::vector<std::string> needed = {
         "stops.txt", "stop_times.txt", "trips.txt",
         "calendar.txt", "calendar_dates.txt", "transfers.txt", "pathways.txt", "routes.txt"
     };
 
+    std::string command = "tar -xf \"" + zipDataPath.string() +
+        "\" -C \"" + extractedFolderPath.string() + "\"";
+
     for (const auto& name : needed) {
-        // Construct a command: tar -xf <zip> -C <destination> <filename>
-        // -x: extract
-        // -f: file
-        // -C: change directory (where to put the file)
-        std::string command = "tar -xf \"" + zipDataPath.string() +
-            "\" -C \"" + extractedFolderPath.string() +
-            "\" " + name;
-
-        // Redirect stderr to null to avoid "not found" spam if an optional file is missing
-#ifdef _WIN32
-        command += " 2>NUL";
-#else
-        command += " 2>/dev/null";
-#endif
-
-        // Execute the system command
-        int result = std::system(command.c_str());
-
-        if (result == 0) {
-            std::cout << "  Extracted: " << name << std::endl;
-        }
+        command += " " + name;
     }
 
-    std::cout << "Success! Needed files extracted to: " << extractedFolderPath << std::endl;
+    // Redirect stderr
+#ifdef _WIN32
+    command += " 2>NUL";
+#else
+    command += " 2>/dev/null";
+#endif
+
+    int result = std::system(command.c_str());
+
+    if (result == 0) {
+        std::cout << "Success! Needed files extracted to: " << extractedFolderPath << std::endl;
+    }
+    else {
+        std::cerr << "Warning: Some files may not have extracted correctly." << std::endl;
+    }
 }
 
 void FileManager::saveBinary(const std::vector<connection>& connections) {
