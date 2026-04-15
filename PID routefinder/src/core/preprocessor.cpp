@@ -441,9 +441,6 @@ int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, 
 	int lastStopInternal = -1;
 	int lastDepartureTime = -1;
 
-	//Skip Header
-	if (!std::getline(connStream, line)) return 1;
-
 	//The file has ~1.6M lines
 	connectionsVector.reserve(1600000);
 
@@ -451,7 +448,9 @@ int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, 
 	if (!std::getline(connStream, line)) return 1;
 	
 	std::string searchTripId;
-
+	std::string searchStopId;
+	std::string tempArrTime;
+	std::string tempDepTime;
 	//Loading line by line, connection is between two lines itself (skipping technical points)
 	while (std::getline(connStream, line)) {
 		if (line.empty()) continue;
@@ -477,12 +476,14 @@ int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, 
 		}
 
 		//Data[1] and data[2] are arrival and departure times to the stop
-		int arrTime = GTFSTimeToSecFast(std::string(data[1]));
-		int depTime = GTFSTimeToSecFast(std::string(data[2]));
+		tempArrTime = data[1];
+		tempDepTime = data[2];
+		int arrTime = GTFSTimeToSecFast(tempArrTime);
+		int depTime = GTFSTimeToSecFast(tempDepTime);
 
 		//data[3] is the gtfs stop index
-		std::string stopGtfsString(data[3]);
-		int stopIdx = sm.getInternalID(stopGtfsString);
+		searchStopId = data[3];
+		int stopIdx = sm.getInternalID(searchStopId);
 
 		if (stopIdx < 0) continue; // -1 or -2 means invalid/missing stop, skip it
 
