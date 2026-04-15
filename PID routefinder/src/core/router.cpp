@@ -147,8 +147,8 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
     int stopOptions = maxTransferCount + 1;
 
     //Reset and prepare vectors for this specific search
-    stopArTime.assign(stopCount, std::vector<int>(stopOptions, INF));
-    stopArConn.assign(stopCount, std::vector<int>(stopOptions, -1));
+    stopArTime.assign(stopCount * stopOptions, INF);
+    stopArConn.assign(stopCount * stopOptions, -1);
 
     tripsBoarded.assign(tripCount, INF);
 
@@ -160,7 +160,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
         int startNode = sm.stopsVector[depStopID].nodeID;
         int endNode = sm.stopsVector[arrStopID].nodeID;
         for (int platformId : sm.nodeToPlatforms[startNode]) {
-            stopArTime[platformId][0] = depTime - transferPenalty;
+            stopArTime[platformId * stopOptions + 0] = depTime - transferPenalty;
         }
        
         //The CSA itself
@@ -192,10 +192,10 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
             //We can board the connection with no change to transf. count
 
                 //Can we reach the arrival platform sooner than before?
-                if (conn.arrivalTime < stopArTime[conn.arrivalStopID][currTripTransferCount]) {
+                if (conn.arrivalTime < stopArTime[conn.arrivalStopID * stopOptions + currTripTransferCount]) {
                     //Update arrival time and the connection we arrived by
-                    stopArTime[conn.arrivalStopID][currTripTransferCount] = conn.arrivalTime;
-                    stopArConn[conn.arrivalStopID][currTripTransferCount] = i;
+                    stopArTime[conn.arrivalStopID * stopOptions +currTripTransferCount] = conn.arrivalTime;
+                    stopArConn[conn.arrivalStopID * stopOptions + currTripTransferCount] = i;
                 }
             }
 
@@ -213,15 +213,11 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
                 
                 int newTransferCount = tCount + 1;
                 
-                //If we already boarded this trip with equal of lower transfer count, prune it 
-                if (currTripTransferCount <= newTransferCount) {
-                    break;
-                }
                 bool canBoard = false;
 
                 if (depNode != -1) {
                     for (int platformID : sm.nodeToPlatforms[depNode]) {
-                        int arrivalAtHubPlatform = stopArTime[platformID][tCount];
+                        int arrivalAtHubPlatform = stopArTime[platformID * stopOptions + tCount];
                         
                         if (arrivalAtHubPlatform == INF) continue; //Surely cant board 
                         
@@ -232,7 +228,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
                     }
                 }
                 else {
-                    if (stopArTime[conn.departureStopID][tCount] + transferPenalty <= conn.departureTime) {
+                    if (stopArTime[conn.departureStopID * stopOptions + tCount] + transferPenalty <= conn.departureTime) {
                         canBoard = true;
                     }
                 }
@@ -244,11 +240,11 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
                         //If we improved the transfer count to get to the trip
                         tripsBoarded[conn.tripID] = newTransferC;
                     }
-
+                    currTripTransferCount = newTransferC;
                     //We update the arrival stop (if needed)
-                    if (conn.arrivalTime < stopArTime[conn.arrivalStopID][newTransferC]) {
-                        stopArTime[conn.arrivalStopID][newTransferC] = conn.arrivalTime;
-                        stopArConn[conn.arrivalStopID][newTransferC] = i;
+                    if (conn.arrivalTime < stopArTime[conn.arrivalStopID * stopOptions + newTransferC]) {
+                        stopArTime[conn.arrivalStopID * stopOptions + newTransferC] = conn.arrivalTime;
+                        stopArConn[conn.arrivalStopID * stopOptions + newTransferC] = i;
                     }
                 }
 
@@ -262,10 +258,21 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
         //Check every platform at the destination
         for (int platformID : sm.nodeToPlatforms[endNode]) {
             for (int tCount = 0; tCount <= maxTransferCount; tCount++) {
-                if (stopArTime[platformID][tCount] < bestTime) {
-                    bestTime = stopArTime[platformID][tCount];
+
+                int arrivalTime = stopArTime[platformID * stopOptions + tCount];
+
+                //If it is strictly faster, take it
+                if (arrivalTime < bestTime) {
+                    bestTime = arrivalTime;
                     bestTransferK = tCount;
-                    bestPlatform = platformID; //Save the exact platform we arrived at
+                    bestPlatform = platformID;
+                }
+                //If it is exactly as fast, take the lower transfer count
+                else if (arrivalTime == bestTime && arrivalTime != INF) {
+                    if (tCount < bestTransferK) {
+                        bestTransferK = tCount;
+                        bestPlatform = platformID;
+                    }
                 }
             }
         }
@@ -289,7 +296,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
                 break;
             }
 
-            int connIdx = stopArConn[currentStop][currentK];
+            int connIdx = stopArConn[currentStop * stopOptions + currentK];
             if (connIdx == -1) break;
 
             const auto& c = connectionsVector[connIdx];
@@ -298,7 +305,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
             int prevStop = c.departureStopID; //Platform where current connection departed
 
             //Did we stay on the same trip?
-            int potentialPrevConnIdx = stopArConn[prevStop][currentK];
+            int potentialPrevConnIdx = stopArConn[prevStop * stopOptions + currentK];
             if (potentialPrevConnIdx != -1 && connectionsVector[potentialPrevConnIdx].tripID == c.tripID) {
                 //We stayed on the vehicle. 
                 currentStop = prevStop;
@@ -310,7 +317,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
 
                 //Find WHICH platform brought us to this node in time
                 for (int platformID : sm.nodeToPlatforms[prevNode]) {
-                    if (stopArTime[platformID][currentK - 1] + 120 <= c.departureTime) {
+                    if (stopArTime[platformID * stopOptions + (currentK - 1)] + 120 <= c.departureTime) {
                         currentK--;
                         currentStop = platformID;
                         foundTransfer = true;

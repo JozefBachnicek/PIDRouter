@@ -56,9 +56,9 @@ private:
 	const std::vector<connection>& connectionsVector;
 
 	//Vector saving earliest arrival to a platform
-	std::vector<std::vector<int>> stopArTime;
-	//Vector saving the connection that brought us to the platform
-	std::vector<std::vector<int>> stopArConn;
+    std::vector<int> stopArTime;
+    //Vector saving the connection that brought us to the platform
+    std::vector<int> stopArConn;
 
 	//Stores both if we boarded a trip, and how many transfers were needed
 	std::vector<int> tripsBoarded;
@@ -68,8 +68,6 @@ private:
 	StopManager sm;
 	ConnectionManager cm;
 
-	std::vector<connection> connectionScan(
-		int depTime, int depStopID, int arrStopID, int userTransferCount);
 	std::vector<connection> connectionScan(JourneyQuerry querry);
 
 	std::vector<JourneyLeg> humanizeSearchResult(std::vector<connection>& connVector);
