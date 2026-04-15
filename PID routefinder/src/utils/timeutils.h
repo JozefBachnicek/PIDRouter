@@ -10,4 +10,6 @@ std::string removeQuotes(std::string& original);
 int GTFSTimeToSecFast(const std::string& s);
 
 std::string intToHumanTime(int seconds);
+
+int getDayOfWeek(int yyyymmdd);
 #endif

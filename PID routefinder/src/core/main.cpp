@@ -26,7 +26,7 @@ void smallCSAtest(Router& router, StopManager& sm, ConnectionManager& cm,
     }
 
     // 2. SAFETY CHECK: Did the data load properly?
-    if (cm.connectionsVector.empty() || cm.tripInternalToName.empty()) {
+    if (cm.connectionsVector.empty() || cm.tripsVector.empty()) {
         std::cerr << "CRITICAL ERROR: Connections or Trips data is empty!" << std::endl;
         return;
     }
@@ -132,8 +132,7 @@ int main() {
     }
     std::cout << "Trips successfully loaded" << std::endl;
 
-    
-    
+    //If we can load old data from binary file, load them
     if (!wasChanged && std::filesystem::exists(fm.connectionsBinary) ){
         //We have current data that can be loaded from binary
         fm.loadBinary(cm.connectionsVector);
@@ -168,11 +167,8 @@ int main() {
     std::cout << "Connections successfully loaded" << std::endl;
 
 
-    int stopCount = stopManager.stopsVector.size();
-    int tripCount = cm.tripInternalToName.size();
-
     //The public transport router itself
-    Router router(cm.connectionsVector, stopCount, tripCount, stopManager, cm);
+    Router router(cm.connectionsVector, stopManager, cm);
     
     
     //Testing CSA at console - whether we get valid connection array

@@ -139,7 +139,7 @@ public:
 	std::unordered_map<std::string, int> tripGtfsToInternal;
 
 	std::vector<connection> connectionsVector;
-	std::vector<std::string> tripInternalToName;
+
 
 	
 };
