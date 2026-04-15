@@ -14,6 +14,10 @@ std::vector<JourneyLeg> Router::routerQuerry(JourneyQuerry querry) {
 std::vector<JourneyLeg> Router::humanizeSearchResult(std::vector<connection>& connVector) {
     std::vector<JourneyLeg> result;
 
+    if (connVector.empty()) {
+        return result;
+    }
+
     //Init the first leg
     connection conn = connVector[0];
     JourneyLeg currLeg = initJourneyLeg(conn);
@@ -58,13 +62,50 @@ JourneyLeg Router::initJourneyLeg(connection conn) {
     currentLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
 
     //General stuff
-    currentLeg.lineName = cm.tripInternalToName[conn.tripID];
+    int routeId = cm.tripsVector[conn.tripID].routeId;
+    currentLeg.lineName = cm.routeVector[routeId].routeShortName;
+
     currentLeg.stopCount = 0;
     currentLeg.tripID = conn.tripID;
 
     return currentLeg;
 
  }
+
+std::vector<bool> Router::generateActiveTrips(int dayOfWeek, int userDate) {
+    std::vector<bool> tripsActive(tripCount, false);
+
+    for (int tripID = 0; tripID < tripCount; ++tripID) {
+        int serviceID = cm.tripsVector[tripID].serviceId;
+
+        //Skip if the service id is invalid
+        if (serviceID < 0 || serviceID >= cm.calendarVector.size()) continue;
+
+        const auto& calendar = cm.calendarVector[serviceID];
+        bool isRunning = false;
+
+        //Check basic calendar rules
+        if (userDate >= calendar.startDate && userDate <= calendar.endDate) {
+            if (calendar.days[dayOfWeek]) {
+                isRunning = true;
+            }
+        }
+
+        //For the service exception, check exceptions for each calendar entry
+        if (serviceID < cm.calendarExceptions.size()) {
+            for (const auto& exc : cm.calendarExceptions[serviceID]) {
+                if (exc.exceptionDate == userDate) {
+                    if (exc.exceptionType == 1) isRunning = true;  //Added
+                    if (exc.exceptionType == 2) isRunning = false; //Removed
+                    break; //Found the rule for today, stop checking exceptions
+                }
+            }
+        }
+
+        tripsActive[tripID] = isRunning;
+    }
+    return tripsActive;
+}
 
 /*Connection scan algo (with given departure)
 	*	For more about algo, see documentation
@@ -90,10 +131,14 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
 
     //For now, this only handles the case of searching from the user time. Handling GTFS stuff (departure at previous day at 25:14:54) will be done later.
     int depTime = depHour * 3600 + depMin * 60;
+    int depDate = querry.depDate;
+    int dayOfWeek = getDayOfWeek(depDate);
 
+    std::vector<bool> tripsActive = generateActiveTrips(dayOfWeek, depDate);
 
     int INF = 1e8;
 
+    //Default penalty for transferring
     int transferPenalty = 120;
 
     //Upper bound for transfer count (either user or our limit)
@@ -107,7 +152,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
 
     tripsBoarded.assign(tripCount, INF);
 
-    //The final result
+    //The final result will be here
     std::vector<connection> resultJourney;
 
     try {
@@ -123,9 +168,11 @@ std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
             //Current connection
             const auto& conn = connectionsVector[i];
 
+            //If the trip isnt running, skip it
+            if (!tripsActive[conn.tripID]) continue;
+
             //If connection is too soon, just skip it
             if (conn.departureTime < depTime) continue;
-
 
             // Some ai stuff for debug 
             // Diagnostic check: Are the GTFS IDs somehow larger than our sizes?

@@ -1,5 +1,6 @@
 ﻿#include "utils/timeutils.h"
 #include <format>
+#include <vector>
 
 std::string removeQuotes(std::string& original) {
     //From "Content" returns Content
@@ -51,4 +52,20 @@ std::string intToHumanTime(int seconds){
     int s = seconds % 60;
 
     return std::format("{:02}:{:02}:{:02}", h, m, s);
+}
+
+//Sakamoto algo for finding day from a year
+int getDayOfWeek(int yyyymmdd) {
+    int y = yyyymmdd / 10000;
+    int m = (yyyymmdd / 100) % 100;
+    int d = yyyymmdd % 100;
+
+    std::vector<int> t = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 };
+    y -= m < 3;
+
+    // returns 0 to 6 (sunday is 0) 
+    int dow = (y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7;
+
+    // Shift it so 0=Monday, 7=Sunday 
+    return (dow + 6) % 7;
 }

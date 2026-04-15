@@ -1,6 +1,7 @@
 ﻿#include "DataHandler.h"
 #include "ProjectPaths.h"
 
+
 #include <cpr/cpr.h>
 #include <fstream>
 #include <iostream>
@@ -97,3 +98,44 @@ void FileManager::extractData() {
     std::cout << "Success! Needed files extracted to: " << extractedFolderPath << std::endl;
 }
 
+void FileManager::saveBinary(const std::vector<connection>& connections) {
+    std::filesystem::path binPath = connectionsBinary;
+    // Use std::ios::trunc to ensure we overwrite any old data
+    std::ofstream out(binPath, std::ios::binary | std::ios::trunc);
+
+    if (!out) {
+        std::cerr << "Failed to open " << binPath << " for writing" << std::endl;
+        return;
+    }
+
+    size_t cSize = connections.size();
+    out.write(reinterpret_cast<const char*>(&cSize), sizeof(cSize));
+    if (cSize > 0) {
+        out.write(reinterpret_cast<const char*>(connections.data()), cSize * sizeof(connection));
+    }
+}
+
+void FileManager::loadBinary(std::vector<connection>& connections) {
+
+    std::filesystem::path binPath = connectionsBinary;
+    std::ifstream in(binPath, std::ios::binary);
+
+    if (!in.is_open()) {
+        std::cerr << "Binary cache not found: " << binPath << std::endl;
+        return;
+    }
+
+    size_t cSize = 0;
+    if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return;
+
+    //Sanity check to prevent bad alloc if file is corrupted
+    if (cSize > 10000000) { //Prague has roughly 1,6m 
+        std::cerr << "Binary file header looks corrupted!" << std::endl;
+        return;
+    }
+
+    connections.resize(cSize);
+    if (cSize > 0) {
+        in.read(reinterpret_cast<char*>(connections.data()), cSize * sizeof(connection));
+    }
+}

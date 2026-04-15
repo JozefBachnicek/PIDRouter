@@ -26,7 +26,7 @@ void smallCSAtest(Router& router, StopManager& sm, ConnectionManager& cm,
     }
 
     // 2. SAFETY CHECK: Did the data load properly?
-    if (cm.connectionsVector.empty() || cm.tripInternalToName.empty()) {
+    if (cm.connectionsVector.empty() || cm.tripsVector.empty()) {
         std::cerr << "CRITICAL ERROR: Connections or Trips data is empty!" << std::endl;
         return;
     }
@@ -132,13 +132,11 @@ int main() {
     }
     std::cout << "Trips successfully loaded" << std::endl;
 
-    std::filesystem::path connectionsBinPath = dataPath / "connections.bin";
-    std::filesystem::path tripMapBinPath = dataPath / "tripsMapping.bin";
-    
-    if (!wasChanged && std::filesystem::exists(connectionsBinPath) && std::filesystem::exists(tripMapBinPath)){
+    //If we can load old data from binary file, load them
+    if (!wasChanged && std::filesystem::exists(fm.connectionsBinary) ){
         //We have current data that can be loaded from binary
-        cm.loadBinary(connectionsBinPath);
-        cm.loadTripsMapping(tripMapBinPath);
+        fm.loadBinary(cm.connectionsVector);
+        
     }
     else {
         //Data changed, long load from file
@@ -147,14 +145,7 @@ int main() {
         
         //Try loading connections to connection manager from the file
         try {
-            connectionsStream.open(stopTimesFile);
-            if (!connectionsStream.is_open()) {
-                throw std::runtime_error("Could not open stop_times.txt at path: " + stopTimesFile.string());
-            }
-            std::cout << "Loading connections, this may take a while" << std::endl;
-            //Handle the logic to the connections stream
-            cm.loadConnections(connectionsStream, stopManager);
-            connectionsStream.close();
+            cm.loadConnections(fm.stopTimesFile, stopManager);
         }
         catch (const std::exception& e) {
             //No binary, no valid connection files, throw error
@@ -164,26 +155,20 @@ int main() {
 
         //Save binary
         try {
-            cm.saveBinary(connectionsBinPath);
-            cm.saveTripsMapping(tripMapBinPath);
+            fm.saveBinary(cm.connectionsVector);
         }
         catch (const std::exception & e) {
             std::cerr << "Binary connections file failed to save" << e.what() << std::endl;
             //Not fatal (every load will be a long one), continue without it
-            
-            //Debug
-            std::cout << "Binary connections save failed" << std::endl;
+
         }
 
     }
     std::cout << "Connections successfully loaded" << std::endl;
 
 
-    int stopCount = stopManager.stopsVector.size();
-    int tripCount = cm.tripInternalToName.size();
-
     //The public transport router itself
-    Router router(cm.connectionsVector, stopCount, tripCount, stopManager, cm);
+    Router router(cm.connectionsVector, stopManager, cm);
     
     
     //Testing CSA at console - whether we get valid connection array

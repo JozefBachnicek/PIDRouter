@@ -90,7 +90,7 @@ struct route {
 	std::string routeGtfsID;
 	int internalID = -1;
 	std::string routeShortName;
-	int routeType;
+	int routeType = 2;
 
 	//Rest can be added later (full names, coloring stuff)...
 };
@@ -118,22 +118,14 @@ private:
 
 class ConnectionManager {
 public:
-	void loadConnections(std::ifstream& connectionStream, StopManager & sm);
-
 	int loadRoutes(const std::filesystem::path& routeFilePath);
 	int loadCalendar(const std::filesystem::path & calendarFilePath);
 	int loadCalendarDates(const std::filesystem::path& calendarDateFilePath);
 	int loadTrips(const std::filesystem::path& tripsFilePath);
 
+	int loadConnections(std::filesystem::path& connectionsFile, StopManager& sm);
+
 	void printConnection(connection con);
-	
-	void saveBinary(const std::filesystem::path &dataPath);
-	void loadBinary(const std::filesystem::path &dataPath);
-
-	//Saves the mapping from 
-	void saveTripsMapping(const std::filesystem::path& dataPath);
-	void loadTripsMapping(const std::filesystem::path& dataPath);
-
 
 	std::vector<route> routeVector;
 	std::unordered_map<std::string, int> routegtfsToInternal;
@@ -147,7 +139,7 @@ public:
 	std::unordered_map<std::string, int> tripGtfsToInternal;
 
 	std::vector<connection> connectionsVector;
-	std::vector<std::string> tripInternalToName;
+
 
 	
 };

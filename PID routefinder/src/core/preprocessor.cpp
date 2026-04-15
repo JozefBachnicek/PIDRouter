@@ -418,95 +418,78 @@ void ConnectionManager::printConnection(connection con) {
 
 }
 
-void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
+int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, StopManager& sm) {
+		
+	std::ifstream connStream(connectionsFile);
+
+	if (!connStream.is_open()) {
+		std::cout << "Error: Could not open trips.txt at " << connectionsFile << std::endl;
+		return 1;
+	}
+
 	std::string line;
 	Parser parser;
 	StringUtils stringutils;
 
-	//Persistent storage for current trip
-	std::string currentTripIdString;
-	//Pointer at the trip Im in (for quicker compares)
-	std::string_view lastTripIdView;
-
-	//Stores the previous trip
+	int currentTripInternalId = -1;
 	int lastStopInternal = -1;
 	int lastDepartureTime = -1;
 
-	//Stores the now read trip
-	int currentTripInternalId = -1;
-	int tripCounter = 0;
+	//Skip Header
+	if (!std::getline(connStream, line)) return 1;
 
-	//Map to save TripIDs as internal integers
-	std::unordered_map<std::string, int> tripMap;
+	//The file has ~1.6M lines
+	connectionsVector.reserve(1600000);
 
 	//Skip Header
-	if (!std::getline(file, line)) return;
-
-	//The file has ~1,6M lines, trips roughly 80000
-	connectionsVector.reserve(1600000);
-	tripInternalToName.reserve(100000);
+	if (!std::getline(connStream, line)) return 1;
 	
 	//Loading line by line, connection is between two lines itself (skipping technical points)
-	while (std::getline(file, line)) {
+	while (std::getline(connStream, line)) {
 		if (line.empty()) continue;
 
 		//File structure
 		//trip_id, arrival_time, departure_time, stop_id, stop_sequence, stop_headsign, pickup_type, drop_off_type, shape_dist_traveled, trip_operation_type, bikes_allowed, stop_icons, headsign_icons
-		auto fields = parser.parseCsvLine(line);
-		if (fields.size() < 4) continue;
+		auto data = parser.parseCsvLine(line);
+		if (data.size() < 8) continue;
 
-		std::string_view tripIdView = fields[0];
+		//data[0] has the string gtfsID
+		std::string tripGtfsString(data[0]);
+		auto tripIt = tripGtfsToInternal.find(tripGtfsString);
 
-		//Parse time
-		int arrTime = GTFSTimeToSecFast(std::string(fields[1]));
-		int depTime = GTFSTimeToSecFast(std::string(fields[2]));
+		//Trip wasnt found, skip the stopTime
+		if (tripIt == tripGtfsToInternal.end()) continue;
 
-		//Get the internal Stop ID
-		std::string stopGtfsString(fields[3]);
+		int thisLineTripId = tripIt->second;
+
+		//Trip changed, we are on a new one, reset current, there in no last
+		if (thisLineTripId != currentTripInternalId) {
+			currentTripInternalId = thisLineTripId;
+			lastStopInternal = -1;
+		}
+
+		//Data[1] and data[2] are arrival and departure times to the stop
+		int arrTime = GTFSTimeToSecFast(std::string(data[1]));
+		int depTime = GTFSTimeToSecFast(std::string(data[2]));
+
+		//data[3] is the gtfs stop index
+		std::string stopGtfsString(data[3]);
 		int stopIdx = sm.getInternalID(stopGtfsString);
 
-		std::string_view pickupType = fields[6];
-		std::string_view dropOffType = fields[7];
+		if (stopIdx < 0) continue; // -1 or -2 means invalid/missing stop, skip it
+
+		// data[6] and 7 are for checking if we can pick up/drop off
+		std::string_view pickupType = data[6];
+		std::string_view dropOffType = data[7];
 		bool canPickup = (pickupType != "1");
 		bool canDropOff = (dropOffType != "1");
 
-		// If it is strictly a technical pass-through point, skip it
+		//If it is a technical point, skip it (it will be picked up by the next one)
 		if (!canPickup && !canDropOff) {
 			continue;
 		}
-		if (stopIdx == -2) {
-			throw ("reading internal that doesnt exist");
-		}
 
-		if (tripIdView != lastTripIdView) {
-			//We changed the trip, no connection created?, update stuff
-
-			std::string tempId(tripIdView);
-			auto it = tripMap.find(tempId);
-
-			//Should be sorted, so else shouldnt happen should be obsolete, but better safe than sorry
-			if (it == tripMap.end()) {
-				//New trip what we havent seen - nove it to storage
-				int newId = tripCounter++;
-				tripMap[tempId] = newId;
-				tripInternalToName.push_back(std::move(tempId));
-
-				currentTripInternalId = newId;
-			}
-			else {
-				currentTripInternalId = it->second;
-			}
-
-			lastTripIdView = tripInternalToName[currentTripInternalId];
-			lastStopInternal = -1;			
-		}
-
-		if (stopIdx == -1) {
-			continue;
-			//Current stop is a technical one only, the next line will have it covered
-		}
-
-		//Create a connection from departure from previous to arrival to current
+		//Create the connection
 		if (lastStopInternal != -1 && lastStopInternal != stopIdx) {
 			connectionsVector.push_back({
 				lastStopInternal,
@@ -515,88 +498,21 @@ void ConnectionManager::loadConnections(std::ifstream& file, StopManager& sm) {
 				arrTime,
 				currentTripInternalId
 				});
-
-			//Debug print this connection
-			//printConnection(connectionsVector.back());
 		}
 
-		//Update the last things to be working
+		//Update the last stop
 		lastStopInternal = stopIdx;
 		lastDepartureTime = depTime;
 	}
 
-	//Connection scan algorhithm requires the connections to be sorted by connections time
+	//Connection scan algorithm requires the connections to be sorted by departure time
 	std::sort(connectionsVector.begin(), connectionsVector.end(), [](const connection& a, const connection& b) {
 		return a.departureTime < b.departureTime;
 		});
+
+	return 0;
+
 }
 
-void ConnectionManager::saveBinary(const std::filesystem::path& dataPath) {
-	std::filesystem::path binPath = dataPath;
-	// Use std::ios::trunc to ensure we overwrite any old data
-	std::ofstream out(binPath, std::ios::binary | std::ios::trunc);
 
-	if (!out) {
-		std::cerr << "Failed to open " << binPath << " for writing" << std::endl;
-		return;
-	}
 
-	size_t cSize = connectionsVector.size();
-	out.write(reinterpret_cast<const char*>(&cSize), sizeof(cSize));
-	out.write(reinterpret_cast<const char*>(connectionsVector.data()), cSize * sizeof(connection));
-}
-
-void ConnectionManager::loadBinary(const std::filesystem::path& dataPath) {
-	
-	std::filesystem::path binPath = dataPath;
-	std::ifstream in(binPath, std::ios::binary);
-
-	if (!in.is_open()) {
-		std::cerr << "Binary cache not found: " << binPath << std::endl;
-		return;
-	}
-
-	size_t cSize = 0;
-	if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return;
-
-	//Sanity check to prevent bad alloc if file is corrupted
-	if (cSize > 10000000) { //Prague has roughly 1,6m 
-		std::cerr << "Binary file header looks corrupted!" << std::endl;
-		return;
-	}
-
-	connectionsVector.resize(cSize);
-	in.read(reinterpret_cast<char*>(connectionsVector.data()), cSize * sizeof(connection));
-}
-
-void ConnectionManager::saveTripsMapping(const std::filesystem::path& dataPath) {
-	std::ofstream outTrips(dataPath, std::ios::binary);
-
-	if (!outTrips.is_open()) {
-		std::cerr << "Binary cache not found: " << (dataPath) << std::endl;
-		return;
-	}
-	for (const auto& name : tripInternalToName) {
-		uint16_t len = static_cast<uint16_t>(name.size());
-		outTrips.write(reinterpret_cast<char*>(&len), sizeof(len));
-		outTrips.write(name.data(), len);
-	}
-}
-
-void ConnectionManager::loadTripsMapping(const std::filesystem::path& dataPath) {
-	std::ifstream inTrips(dataPath, std::ios::binary);
-	std::string tempName;
-
-	if (!inTrips.is_open()) {
-		std::cerr << "Binary cache not found: " << (dataPath) << std::endl;
-		return;
-	}
-
-	while (true) {
-		uint16_t len;
-		if (!inTrips.read(reinterpret_cast<char*>(&len), sizeof(len))) break;
-		tempName.resize(len);
-		inTrips.read(&tempName[0], len);
-		tripInternalToName.push_back(tempName);
-	}
-}
