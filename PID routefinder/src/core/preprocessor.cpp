@@ -367,6 +367,11 @@ int ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 
 	//There are roughly 86000 trips in the file 
 	tripsVector.reserve(90000);
+	tripGtfsToInternal.reserve(90000);
+
+	std::string tempRouteId;
+	std::string tempServiceId;
+
 	while (std::getline(tripsStream, line)) {
 		if (line.empty()) continue;
 
@@ -378,11 +383,12 @@ int ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 		//block_id, shape_id, wheelchair_accessible, bikes_allowed, exceptional, sub_agency_id, headsign_icons
 		
 		Trip newTrip;
-
+		tempRouteId = data[0];
+		tempServiceId = data[1];
 		//data[0] is gtfs routeId, save only the integer (we already loaded routes)
-		auto routeIt = routegtfsToInternal.find(std::string(data[0]));
+		auto routeIt = routegtfsToInternal.find(tempRouteId);
 		//data[1] is service id, matching the trip to a service (and therefore when it runs)
-		auto serviceIt = calendarGtfsToInternal.find(std::string(data[1]));
+		auto serviceIt = calendarGtfsToInternal.find(tempServiceId);
 
 		//If any of those are missing, skip it as it is an invalid trip
 		if (routeIt == routegtfsToInternal.end() || serviceIt == calendarGtfsToInternal.end()) {
@@ -444,6 +450,8 @@ int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, 
 	//Skip Header
 	if (!std::getline(connStream, line)) return 1;
 	
+	std::string searchTripId;
+
 	//Loading line by line, connection is between two lines itself (skipping technical points)
 	while (std::getline(connStream, line)) {
 		if (line.empty()) continue;
@@ -454,8 +462,8 @@ int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, 
 		if (data.size() < 8) continue;
 
 		//data[0] has the string gtfsID
-		std::string tripGtfsString(data[0]);
-		auto tripIt = tripGtfsToInternal.find(tripGtfsString);
+		searchTripId = data[0];
+		auto tripIt = tripGtfsToInternal.find(searchTripId);
 
 		//Trip wasnt found, skip the stopTime
 		if (tripIt == tripGtfsToInternal.end()) continue;
