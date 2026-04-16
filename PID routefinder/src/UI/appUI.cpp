@@ -118,13 +118,16 @@ void AppUI::drawMainWindow() {
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
 
     //Force the window to take up the whole screen
-    ImGui::SetNextWindowSize(ImVec2(1200.0f, 800.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize, ImGuiCond_Always);
 
     // Add flags to prevent the user from moving or collapsing it accidentally
-    ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse;
+    ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoTitleBar;
 
     ImGui::Begin("Route Planner", nullptr, windowFlags);
+    
+    float halfWidth = (ImGui::GetContentRegionAvail().x * 0.5f) - 10.0f;
 
+    ImGui::BeginChild("LeftColumn", ImVec2(halfWidth, 180));
     // --- DEPARTURE SEARCH ---
     ImGui::PushID("DepSection"); // Added PushID
     ImGui::Text("Departure:");
@@ -147,8 +150,11 @@ void AppUI::drawMainWindow() {
     }
     ImGui::PopID(); // Matches DepSection
 
-    ImGui::Spacing();
+    ImGui::EndChild();
 
+    ImGui::SameLine();
+
+    ImGui::BeginChild("RightColumn", ImVec2(0, 180));
     // --- ARRIVAL SEARCH ---
     ImGui::PushID("ArrSection");
     ImGui::Text("Arrival:");
@@ -169,6 +175,8 @@ void AppUI::drawMainWindow() {
         ImGui::EndListBox();
     }
     ImGui::PopID(); // Matches ArrSection
+
+    ImGui::EndChild();
 
     ImGui::Separator();
     // ---- TIME SELECTION ------
