@@ -1,7 +1,7 @@
 ﻿#include "router.h"
 
 
-std::vector<JourneyLeg> Router::routerQuerry(JourneyQuerry querry) {
+std::vector<JourneyLeg> Router::routerQuerry(JourneyQuerry & querry) {
 
     std::vector<connection> connVector = connectionScan(querry);
 
@@ -118,7 +118,7 @@ std::vector<bool> Router::generateActiveTrips(int dayOfWeek, int userDate) {
 	*			(vector<connection>) vector of connections from
 	*				start to finish
 	*/
-std::vector<connection> Router::connectionScan(JourneyQuerry querry) {
+std::vector<connection> Router::connectionScan(JourneyQuerry & querry) {
     //Extract variables from the Journeyquerry
     int depHour = querry.depTimeHour;
     int depMin = querry.depTimeMin;

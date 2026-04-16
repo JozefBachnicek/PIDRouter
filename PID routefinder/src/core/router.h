@@ -68,7 +68,7 @@ private:
 	StopManager sm;
 	ConnectionManager cm;
 
-	std::vector<connection> connectionScan(JourneyQuerry querry);
+	std::vector<connection> connectionScan(JourneyQuerry & querry);
 
 	std::vector<JourneyLeg> humanizeSearchResult(std::vector<connection>& connVector);
 	JourneyLeg initJourneyLeg(connection conn);
@@ -81,7 +81,7 @@ public:
 	Router(const std::vector<connection>& conns, StopManager& sm_, ConnectionManager& cm_)
 		: connectionsVector(conns), stopCount(sm_.stopsVector.size()), tripCount(cm_.tripsVector.size()), sm(sm_), cm(cm_) {}
 
-	std::vector<JourneyLeg> routerQuerry(JourneyQuerry querry);
+	std::vector<JourneyLeg> routerQuerry(JourneyQuerry & querry);
 
 	
 
