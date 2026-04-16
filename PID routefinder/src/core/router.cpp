@@ -135,11 +135,6 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
 
     std::vector<bool> tripsActive = generateActiveTrips(dayOfWeek, depDate);
 
-    int INF = 1e8;
-
-    //Default penalty for transferring
-    int transferPenalty = 120;
-
     //Upper bound for transfer count (either user or our limit)
     int maxTransferCount = (userTransferCount < TRANSFER_DEFAULT) ? (userTransferCount) : (TRANSFER_DEFAULT);
     //All transfer counts + 1 (0 transfers)
@@ -159,7 +154,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
         int startNode = sm.stopsVector[depStopID].nodeID;
         int endNode = sm.stopsVector[arrStopID].nodeID;
         for (int platformId : sm.nodeToPlatforms[startNode]) {
-            stopArTime[platformId * stopOptions + 0] = depTime - transferPenalty;
+            stopArTime[platformId * stopOptions + 0] = depTime - TRANSFER_PEN_DEFAULT;
         }
        
         //The CSA itself
@@ -220,14 +215,14 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
                         
                         if (arrivalAtHubPlatform == INF) continue; //Surely cant board 
                         
-                        if (arrivalAtHubPlatform + transferPenalty <= conn.departureTime) {
+                        if (arrivalAtHubPlatform + TRANSFER_PEN_DEFAULT <= conn.departureTime) {
                             canBoard = true;
                             break; //We found a way to catch this connection
                         }
                     }
                 }
                 else {
-                    if (stopArTime[conn.departureStopID * stopOptions + tCount] + transferPenalty <= conn.departureTime) {
+                    if (stopArTime[conn.departureStopID * stopOptions + tCount] + TRANSFER_PEN_DEFAULT <= conn.departureTime) {
                         canBoard = true;
                     }
                 }

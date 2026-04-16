@@ -51,7 +51,9 @@ private:
 
 	//Default upper bound
 	const int TRANSFER_DEFAULT = 10;
-	
+
+	static constexpr int INF = 100000000;
+	static constexpr int TRANSFER_PEN_DEFAULT = 120;
 	//Reference to the connectionsVector
 	const std::vector<connection>& connectionsVector;
 
