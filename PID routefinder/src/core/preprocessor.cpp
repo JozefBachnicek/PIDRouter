@@ -522,28 +522,32 @@ int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, 
 	return 0;
 }
 
-void StopManager::filterStops(const char* buffer, std::vector<const stop*>& targetList) {
+
+void StopManager::filterStops(const char* buffer, std::vector<int>& targetList) {
     targetList.clear();
-    // Normalize the search query once (e.g., "Nádr" -> "nadr")
-    std::string normSearch = StringUtils::normalizeString(buffer);
+	//Do not return anything for empty buffer
+    if (buffer == nullptr) return;
+
+    std::string query(buffer);
+	//Remove special characters and put into lowercase
+    std::string normSearch = StringUtils::normalizeString(query);
     if (normSearch.empty()) return;
 
-    // To keep track of unique names in this specific search result
     std::unordered_set<std::string> seenNames;
 
-    for (const auto& stop : stopsVector) {
-        if (stop.locationType != 0 || stop.commonName.empty()) continue;
-        
-        std::string normStop = stop.normalizedName;
-        //Search inside the normalized string
+    for (const auto& s : stopsVector) {
+		//Skip if location type isnt for passengers of is unnamed
+        if (s.locationType != 0 || s.commonName.empty()) continue;
+
+        const std::string& normStop = s.normalizedName;
         if (normStop.find(normSearch) != std::string::npos) {
-            // Only add if we haven't added a stop with this name yet
-            if (seenNames.find(stop.commonName) == seenNames.end()) {
-                targetList.push_back(&stop);
-                seenNames.insert(stop.commonName);
+			//Havent seen it before
+            if (seenNames.find(s.commonName) == seenNames.end()) {
+                targetList.push_back(s.internalID);
+                seenNames.insert(s.commonName);
             }
         }
-        if (targetList.size() > 20) break;
+        if (targetList.size() >= 20) break;
     }
 }
 

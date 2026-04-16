@@ -31,8 +31,9 @@ private:
     char depSearchBuf[128] = "";
     char arrSearchBuf[128] = "";
 
-    std::vector<const stop*> filteredDepStops;
-    std::vector<const stop*> filteredArrStops;
+    //store internal IDs
+    std::vector<int> filteredDepStops;
+    std::vector<int> filteredArrStops;
 
     int departureHour;
     int departureMinute;

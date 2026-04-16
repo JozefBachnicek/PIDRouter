@@ -106,9 +106,10 @@ public:
 
 	void printStop(const stop & s);
 
-	//Filter stops by a user search string. Puts pointers to matching stops into targetList.
-	//Keeps at most 20 results and deduplicates by commonName.
-	void filterStops(const char* buffer, std::vector<const stop*>& targetList);
+	// Filter stops by a user search string. Puts matching internalIDs into targetList.
+	// Keeps at most 20 results and deduplicates by commonName.
+	// This returns internal IDs to avoid dangling pointers if stopsVector is modified.
+	void filterStops(const char* buffer, std::vector<int>& targetList);
 
 
 	std::vector<stop> stopsVector;

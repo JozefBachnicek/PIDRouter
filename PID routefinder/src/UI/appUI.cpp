@@ -138,11 +138,14 @@ void AppUI::drawMainWindow() {
     }
 
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
-        for (const auto* stop : filteredDepStops) {
-            bool isSelected = (departureStopID == stop->internalID);
-            if (ImGui::Selectable(stop->commonName.c_str(), isSelected)) {
-                departureStopID = stop->internalID;
-                strncpy_s(depSearchBuf, stop->commonName.c_str(), sizeof(depSearchBuf) - 1);
+        for (int stopId : filteredDepStops) {
+            if (stopId < 0 || stopId >= static_cast<int>(sm.stopsVector.size())) continue;
+            const stop& s = sm.stopsVector[stopId];
+            bool isSelected = (departureStopID == stopId);
+            if (ImGui::Selectable(s.commonName.c_str(), isSelected)) {
+                departureStopID = stopId;
+                strncpy_s(depSearchBuf, s.commonName.c_str(), sizeof(depSearchBuf) - 1);
+                depSearchBuf[sizeof(depSearchBuf) - 1] = '\0';
                 sm.filterStops(depSearchBuf, filteredDepStops);
             }
         }
@@ -164,11 +167,14 @@ void AppUI::drawMainWindow() {
     }
 
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
-        for (const auto* stop : filteredArrStops) {
-            bool isSelected = (arrivalStopID == stop->internalID);
-            if (ImGui::Selectable(stop->commonName.c_str(), isSelected)) {
-                arrivalStopID = stop->internalID; 
-                strncpy_s(arrSearchBuf, stop->commonName.c_str(), sizeof(arrSearchBuf) - 1);
+        for (int stopId : filteredArrStops) {
+            if (stopId < 0 || stopId >= static_cast<int>(sm.stopsVector.size())) continue;
+            const stop& s = sm.stopsVector[stopId];
+            bool isSelected = (arrivalStopID == stopId);
+            if (ImGui::Selectable(s.commonName.c_str(), isSelected)) {
+                arrivalStopID = stopId;
+                strncpy_s(arrSearchBuf, s.commonName.c_str(), sizeof(arrSearchBuf) - 1);
+                arrSearchBuf[sizeof(arrSearchBuf) - 1] = '\0';
                 sm.filterStops(arrSearchBuf, filteredArrStops);
             }
         }
