@@ -109,7 +109,7 @@ public:
 	// Filter stops by a user search string. Puts matching internalIDs into targetList.
 	// Keeps at most 20 results and deduplicates by commonName.
 	// This returns internal IDs to avoid dangling pointers if stopsVector is modified.
-	void filterStops(const char* buffer, std::vector<int>& targetList);
+	void filterStops(std::string_view buffer, std::vector<int>& targetList) const;
 
 
 	std::vector<stop> stopsVector;

@@ -523,15 +523,13 @@ int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, 
 }
 
 
-void StopManager::filterStops(const char* buffer, std::vector<int>& targetList) {
+void StopManager::filterStops(std::string_view buffer, std::vector<int>& targetList) const {
     targetList.clear();
-	//Do not return anything for empty buffer
-    if (buffer == nullptr) return;
+    if (buffer.empty()) return;
 
-    std::string query(buffer);
-	//Remove special characters and put into lowercase
-    std::string normSearch = StringUtils::normalizeString(query);
-    if (normSearch.empty()) return;
+    std::string_view tmp = buffer;
+    std::string normSearch = StringUtils::normalizeString(std::string(tmp)); // keep existing normalize helper
+     if (normSearch.empty()) return;
 
     std::unordered_set<std::string> seenNames;
 
