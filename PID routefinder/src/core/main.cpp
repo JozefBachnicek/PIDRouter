@@ -161,7 +161,7 @@ int main() {
 
 
     //The public transport router itself
-    Router router(cm.connectionsVector, stopManager, cm);
+    Router router(stopManager, cm);
     
     
     //Testing CSA at console - whether we get valid connection array

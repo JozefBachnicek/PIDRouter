@@ -285,7 +285,7 @@ std::vector<connection> Router::connectionScan(JourneyQuerry & querry) {
 
         //Backtracking
 
-        int currentStop = arrStopID;
+        int currentStop = bestPlatform;
         int currentK = bestTransferK;
 
        
