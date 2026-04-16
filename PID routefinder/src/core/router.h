@@ -68,10 +68,10 @@ private:
 	StopManager sm;
 	ConnectionManager cm;
 
-	std::vector<connection> connectionScan(JourneyQuerry & querry);
+	std::vector<connection> connectionScan(const JourneyQuerry & querry);
 
-	std::vector<JourneyLeg> humanizeSearchResult(std::vector<connection>& connVector);
-	JourneyLeg initJourneyLeg(connection conn);
+	std::vector<JourneyLeg> humanizeSearchResult(const std::vector<connection>& connVector);
+	JourneyLeg initJourneyLeg(const connection conn);
 
 	std::vector<bool> generateActiveTrips(int weekDay, int userDay);
 
@@ -81,7 +81,7 @@ public:
 	Router(StopManager& sm_, ConnectionManager& cm_)
 		: connectionsVector(cm_.connectionsVector), stopCount(sm_.stopsVector.size()), tripCount(cm_.tripsVector.size()), sm(sm_), cm(cm_) {}
 
-	std::vector<JourneyLeg> routerQuerry(JourneyQuerry & querry);
+	std::vector<JourneyLeg> routerQuerry(const JourneyQuerry & querry);
 
 	
 
