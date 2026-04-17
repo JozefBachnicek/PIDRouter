@@ -31,12 +31,13 @@ bool FileManager::syncData() {
     //Check status
     cpr::Response check = cpr::Head(cpr::Url{ PID_URL }, header);
 
+    //304 - nothing changed, the data is valid
     if (check.status_code == 304) {
         std::cout << "Local file is still the latest" << std::endl;
         return false;
     }
 
-    //Server has a new file
+    //200 - Server has a new file, download it
     if (check.status_code == 200) {
         std::cout << "Loading new data, this may take a few seconds..." << std::endl;
 
@@ -65,11 +66,12 @@ bool FileManager::syncData() {
     std::cerr << "Update check failed. HTTP: " << check.status_code << std::endl;
     return false;
 }
-    
 void FileManager::extractData() {
+    //If directory for extracted files doesnt exist, create it
     fs::create_directories(extractedFolderPath);
     std::cout << "Extracting files..." << std::endl;
 
+    //Using OS calls to avoid using libraries (wasnt able to multiplatform the libraries)
     std::string command = "tar -xf \"" + zipDataPath.string() +
         "\" -C \"" + extractedFolderPath.string() + "\"";
 
@@ -83,7 +85,7 @@ void FileManager::extractData() {
 #else
     command += " 2>/dev/null";
 #endif
-
+    //Execute command
     int result = std::system(command.c_str());
 
     if (result == 0) {
