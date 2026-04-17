@@ -137,17 +137,15 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     int depHour = querry.depTimeHour;
     int depMin = querry.depTimeMin;
     int depStopID = querry.departureStopID;
-    
     int arrStopID = querry.arrivalStopID;
     int userTransferCount = querry.maxTransfers;
-
 
     //For now, this only handles the case of searching from the user time. Handling GTFS stuff (departure at previous day at 25:14:54) will be done later.
     int depTime = depHour * 3600 + depMin * 60;
     int depDate = querry.depDate;
-    int dayOfWeek = getDayOfWeek(depDate);
+    int dayOfWeekToday = getDayOfWeek(depDate);
 
-    std::vector<bool> tripsActive = generateActiveTrips(dayOfWeek, depDate);
+    std::vector<bool> tripsActive = generateActiveTrips(dayOfWeekToday, depDate);
 
     //Upper bound for transfer count (either user or our limit)
     int maxTransferCount = (userTransferCount < TRANSFER_DEFAULT) ? (userTransferCount) : (TRANSFER_DEFAULT);
