@@ -13,6 +13,10 @@ void StopManager::printStop(const stop& s) {
 		std::endl;
 }
 
+bool StopManager::isValidInternalID(int id) const {
+	return id >= 0 && id < static_cast<int>(stopsVector.size());
+}
+
 int StopManager::getInternalID(std::string gtfsID) {
 	
 	auto it = gtfsToInternal.find(gtfsID);

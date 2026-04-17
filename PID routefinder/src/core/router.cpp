@@ -34,7 +34,15 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
         }
 
         //Move the arrival info further down the road
-        currLeg.arrStopName = sm.stopsVector[conn.arrivalStopID].commonName;
+
+        //Safely handle arrival stop
+        if (!sm.isValidInternalID(conn.arrivalStopID)) {
+            currLeg.arrStopName = "Unknown stop (index oor at humanizing result)";
+        }
+        else {
+            currLeg.arrStopName = sm.stopsVector[conn.arrivalStopID].commonName;
+        }
+
         currLeg.arrTime = conn.arrivalTime;
         currLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
         currLeg.stopCount++;
@@ -48,15 +56,21 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
 JourneyLeg Router::initJourneyLeg(connection conn) {
     JourneyLeg currentLeg;
     
-    //departure stuff
-    currentLeg.depStopName = sm.stopsVector[conn.departureStopID].commonName;
-    currentLeg.depPlatformName = sm.stopsVector[conn.departureStopID].platformCode;
+    //Journey departure setup
+    
+    if (sm.isValidInternalID(conn.departureStopID)) {
+        currentLeg.depStopName = sm.stopsVector[conn.departureStopID].commonName;
+        currentLeg.depPlatformName = sm.stopsVector[conn.departureStopID].platformCode;
+    }
+    else { currentLeg.depStopName = "<unknown>"; currentLeg.depPlatformName = ""; }
     currentLeg.depTime = conn.departureTime;
     currentLeg.depTimeString = intToHumanTime(conn.departureTime);
     
     //arrival stuff
-    currentLeg.arrStopName = sm.stopsVector[conn.arrivalStopID].commonName;
-    currentLeg.arrPlatformName = sm.stopsVector[conn.arrivalStopID].platformCode;
+    if (sm.isValidInternalID(conn.arrivalStopID)) {
+        currentLeg.arrStopName = sm.stopsVector[conn.arrivalStopID].commonName;
+        currentLeg.arrPlatformName = sm.stopsVector[conn.arrivalStopID].platformCode;
+    }
     currentLeg.arrTime = conn.arrivalTime;
     currentLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
 
@@ -149,7 +163,17 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     //The final result will be here
     std::vector<connection> resultJourney;
 
+    auto& conns = cm.connectionsVector; 
+    int connCount = static_cast<int>(conns.size());
+
     try {
+        //Early return if dep/arr stops are invalid
+        if (!sm.isValidInternalID(depStopID) || !sm.isValidInternalID(arrStopID)) {
+            std::cerr << "[connectionScan]: invalid departure/arrival stop ID(s): "
+                << depStopID << " / " << arrStopID << std::endl;
+            return {};
+        }
+        
         //Init all platforms at the start stop
         int startNode = sm.stopsVector[depStopID].nodeID;
         int endNode = sm.stopsVector[arrStopID].nodeID;
@@ -158,9 +182,9 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
         }
        
         //The CSA itself
-        for (int i = 0; i < connectionsVector.size(); ++i) {
+        for (int i = 0; i < connCount; i++) {
             //Current connection
-            const auto& conn = connectionsVector[i];
+            const auto& conn = conns[i];
 
             //If the trip isnt running, skip it
             if (!tripsActive[conn.tripID]) continue;
@@ -202,6 +226,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
             //Far later, pathways.txt can be used for metro stations
 
             //We check every transfer count we can be in
+            
             int depNode = sm.stopsVector[conn.departureStopID].nodeID;
             for (int tCount = 0; tCount < maxTransferCount; tCount++) {
                 

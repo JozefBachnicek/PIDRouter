@@ -106,6 +106,8 @@ public:
 
 	void printStop(const stop & s);
 
+	bool isValidInternalID(int id) const;
+
 	// Filter stops by a user search string. Puts matching internalIDs into targetList.
 	// Keeps at most 20 results and deduplicates by commonName.
 	// This returns internal IDs to avoid dangling pointers if stopsVector is modified.
