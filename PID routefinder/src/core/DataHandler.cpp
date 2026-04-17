@@ -70,11 +70,6 @@ void FileManager::extractData() {
     fs::create_directories(extractedFolderPath);
     std::cout << "Extracting files..." << std::endl;
 
-    std::vector<std::string> needed = {
-        "stops.txt", "stop_times.txt", "trips.txt",
-        "calendar.txt", "calendar_dates.txt", "transfers.txt", "pathways.txt", "routes.txt"
-    };
-
     std::string command = "tar -xf \"" + zipDataPath.string() +
         "\" -C \"" + extractedFolderPath.string() + "\"";
 
@@ -117,7 +112,10 @@ void FileManager::saveBinary(const std::vector<connection>& connections) {
 }
 
 void FileManager::loadBinary(std::vector<connection>& connections) {
+    constexpr size_t MAX_SAFE_CONNECTIONS = 10000000; //Prague has ~1.6m, so 10m is surely too much
+    constexpr size_t MIN_SAFE_CONNECTIONS = 100000; //Prague has ~1.6m, so 100000 is too little
 
+    
     std::filesystem::path binPath = connectionsBinary;
     std::ifstream in(binPath, std::ios::binary);
 
@@ -130,7 +128,7 @@ void FileManager::loadBinary(std::vector<connection>& connections) {
     if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return;
 
     //Sanity check to prevent bad alloc if file is corrupted
-    if (cSize > 10000000) { //Prague has roughly 1,6m 
+    if (cSize > MAX_SAFE_CONNECTIONS) { //Prague has roughly 1,6m 
         std::cerr << "Binary file header looks corrupted!" << std::endl;
         return;
     }

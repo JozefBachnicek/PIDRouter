@@ -14,6 +14,12 @@ public:
     //Link, where PID shares its public transport schedule in GTFS format
     static constexpr std::string_view PID_URL = "https://data.pid.cz/PID_GTFS.zip";
     
+    //List of all gtfs files needed by the routes
+    const std::vector<std::string> needed = {
+        "stops.txt", "stop_times.txt", "trips.txt",
+        "calendar.txt", "calendar_dates.txt", "transfers.txt", "routes.txt"
+    };
+
     FileManager(std::filesystem::path dataPath_) : dataPath(dataPath_) {};
     
     void setupExtractedFolder() {
