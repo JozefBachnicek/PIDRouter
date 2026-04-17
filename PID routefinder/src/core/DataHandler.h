@@ -9,7 +9,7 @@
 //Class that handles all file name constants
 class FileManager {
 public:
-    const std::string PID_URL = "https://data.pid.cz/PID_GTFS.zip";
+    static constexpr std::string_view PID_URL = "https://data.pid.cz/PID_GTFS.zip";
     
     FileManager(std::filesystem::path dataPath_) : dataPath(dataPath_) {};
     
@@ -43,6 +43,8 @@ public:
 
     void saveBinary(const std::vector<connection>& connections);
     void loadBinary(std::vector<connection>& connections);
+
+private:
 
 };
 
