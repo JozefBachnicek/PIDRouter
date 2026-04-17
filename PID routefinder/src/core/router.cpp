@@ -120,18 +120,6 @@ std::vector<bool> Router::generateActiveTrips(int dayOfWeek, int userDate) {
     return tripsActive;
 }
 
-/*Connection scan algo (with given departure)
-	*	For more about algo, see documentation
-	* Inputs:	(int) departure time in seconds
-	*			(int) internalID of departure stop
-	*			(int) internalID of arrival stop
-	*			(int) users limit on transfers
-	*			- more features possible in the future
-	*
-		Output:
-	*			(vector<connection>) vector of connections from
-	*				start to finish
-	*/
 std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     //Extract variables from the Journeyquerry
     int depHour = querry.depTimeHour;
@@ -140,12 +128,17 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     int arrStopID = querry.arrivalStopID;
     int userTransferCount = querry.maxTransfers;
 
-    //For now, this only handles the case of searching from the user time. Handling GTFS stuff (departure at previous day at 25:14:54) will be done later.
     int depTime = depHour * 3600 + depMin * 60;
-    int depDate = querry.depDate;
-    int dayOfWeekToday = getDayOfWeek(depDate);
+    int depDateToday = querry.depDate;
+    int dayOfWeekToday = getDayOfWeek(depDateToday);
 
-    std::vector<bool> tripsActive = generateActiveTrips(dayOfWeekToday, depDate);
+    //Calculated the day before stats
+    int depDateYest = getYesterdayDate(depDateToday);
+    int dayOfWeekYest = getDayOfWeek(depDateYest);
+
+    //Generate active trips for each day
+    std::vector<bool> tripsActiveToday = generateActiveTrips(dayOfWeekToday, depDateToday);
+    std::vector<bool> tripsActiveYest = generateActiveTrips(dayOfWeekYest, depDateYest);
 
     //Upper bound for transfer count (either user or our limit)
     int maxTransferCount = (userTransferCount < TRANSFER_DEFAULT) ? (userTransferCount) : (TRANSFER_DEFAULT);
@@ -156,7 +149,11 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     stopArTime.assign(stopCount * stopOptions, INF);
     stopArConn.assign(stopCount * stopOptions, -1);
 
-    tripsBoarded.assign(tripCount, INF);
+    int transferPenalty = TRANSFER_PEN_DEFAULT;
+
+    //We need to see how many trips we needed to board for busses for both dates
+    std::vector<int> tripsBoardedYest(tripCount, INF);
+    std::vector<int> tripsBoardedToday(tripCount, INF);
 
     //The final result will be here
     std::vector<connection> resultJourney;
@@ -164,104 +161,162 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     auto& conns = cm.connectionsVector; 
     int connCount = static_cast<int>(conns.size());
 
+    //Early return if dep/arr stops are invalid
+    if (!sm.isValidInternalID(depStopID) || !sm.isValidInternalID(arrStopID)) {
+        std::cerr << "[connectionScan]: invalid departure/arrival stop ID(s): "
+            << depStopID << " / " << arrStopID << std::endl;
+        return {};
+    }
+
+    //If user is searching at night, prepare everything so it can load both days (0AM to 4AM are yesterday)
+    bool isNightTimeSearch = (depHour < 6);  //Last night line terminate at ~4:30 acc. to pid, so 5:59 is a genenrous "just to be sure"
+
+    //If at night, shift dep time by 1 day forward
+    int shiftToday = isNightTimeSearch ? 86400 : 0;
+    int userGivenTime = depTime + shiftToday;
+
+    //Prepare indexes for searches
+    int ptrYest = isNightTimeSearch ? 0 : connCount; //Skip yesterday if i dont need it
+    int ptrToday = 0;
+
+    //Move the indexes intil they are at the user given time
+    if (isNightTimeSearch) {
+        while (ptrYest < connCount && conns[ptrYest].departureTime < userGivenTime) {
+            ptrYest++; 
+        }
+    }
+    while (ptrToday < connCount && (conns[ptrToday].departureTime + shiftToday) < userGivenTime) {
+        ptrToday++;
+    }
+
+    //arr/depId were checked for validity
+    int startNode = sm.stopsVector[depStopID].nodeID;
+    int endNode = sm.stopsVector[arrStopID].nodeID;
+
+    //Initialize arrival time for all thh platforms user can be at (he gives only stop, not platform)
+    for (int platformId : sm.nodeToPlatforms[startNode]) {
+        stopArTime[platformId * stopOptions + 0] = userGivenTime - TRANSFER_PEN_DEFAULT; //first connection has the penalty
+    }
+
+    //To avoid ugly crashes due to index out of range, entire CSA is in try/catch, it shouldnt hit catch at all
     try {
-        //Early return if dep/arr stops are invalid
-        if (!sm.isValidInternalID(depStopID) || !sm.isValidInternalID(arrStopID)) {
-            std::cerr << "[connectionScan]: invalid departure/arrival stop ID(s): "
-                << depStopID << " / " << arrStopID << std::endl;
-            return {};
-        }
-        
-        //Init all platforms at the start stop
-        int startNode = sm.stopsVector[depStopID].nodeID;
-        int endNode = sm.stopsVector[arrStopID].nodeID;
-        for (int platformId : sm.nodeToPlatforms[startNode]) {
-            stopArTime[platformId * stopOptions + 0] = depTime - TRANSFER_PEN_DEFAULT;
-        }
-       
         //The CSA itself
-        for (int i = 0; i < connCount; i++) {
-            //Current connection
-            const auto& conn = conns[i];
+
+        //While I have connections from yesterday or today available
+        while ((ptrYest < connCount) || (ptrToday < connCount)) {
+            bool useYesterday = false;
+
+            if (ptrYest == connCount) {
+                //We have to use today
+                useYesterday = false; 
+            } 
+            else if (ptrToday == connCount) {
+                //We have to use yesterday
+                useYesterday = true;
+            }
+            else {
+                int timeYest = conns[ptrYest].departureTime;
+                int timeToday = conns[ptrToday].departureTime + shiftToday;
+                if (timeYest <= timeToday) useYesterday = true;
+            }
+
+            //select current connection
+            connection conn;
+            bool isActive = false;
+            int virtualConnIndex = -1;  //Stores the index normallly for yesterday, adds conncount for today
+            int* tripsBoardedRef = nullptr;
+            if (useYesterday) {
+                conn = conns[ptrYest];
+                isActive = tripsActiveYest[conn.tripID];
+                virtualConnIndex = ptrYest; //Normal index
+                tripsBoardedRef = &tripsBoardedYest[conn.tripID]; //to avoind copying
+                ptrYest++;
+            }
+            else {
+                conn = conns[ptrToday];
+                conn.departureTime += shiftToday; // Shift the time forward 24h
+                conn.arrivalTime += shiftToday;
+                isActive = tripsActiveToday[conn.tripID];
+                virtualConnIndex = ptrToday + (isNightTimeSearch ? connCount : 0); // Flag it as a Today connection
+                tripsBoardedRef = &tripsBoardedToday[conn.tripID];
+                ptrToday++;
+            }
+            
+            
 
             //If the trip isnt running, skip it
-            if (!tripsActive[conn.tripID]) continue;
+            if (!isActive) continue;
 
             //If connection is too soon, just skip it
-            if (conn.departureTime < depTime) continue;
+            if (conn.departureTime < userGivenTime) continue;
 
-            // Some ai stuff for debug 
-            // Diagnostic check: Are the GTFS IDs somehow larger than our sizes?
+            //Check for bad data
             if (conn.tripID >= tripCount || conn.arrivalStopID >= stopCount || conn.departureStopID >= stopCount) {
-                std::cout << "\n[DATA CORRUPTION CAUGHT] Connection " << i
-                    << " has TripID: " << conn.tripID << " (Max: " << tripCount
-                    << "), ArrID: " << conn.arrivalStopID << " (Max: " << stopCount << ")\n";
+
                 continue; // Skip the bad data so we don't crash
             }
 
 
             //Number of transfers to reach the current tested connection
-            int currTripTransferCount = tripsBoarded[conn.tripID];
+            int currTripTransferCount = *tripsBoardedRef;
 
-            //Default value, if trip wasnt boarded is INF
+            //Default value, if trip wasnt boarded is INF, so if it is larger, we didnt reach the connection
             if (currTripTransferCount <= maxTransferCount) {
-            //We can board the connection with no change to transf. count
+                //We can board the connection with no change to transf. count
 
-                //Can we reach the arrival platform sooner than before?
+                //Can we reach the arrival platform sooner than before? (eg. does it makes sense to board this)
                 if (conn.arrivalTime < stopArTime[conn.arrivalStopID * stopOptions + currTripTransferCount]) {
                     //Update arrival time and the connection we arrived by
                     stopArTime[conn.arrivalStopID * stopOptions +currTripTransferCount] = conn.arrivalTime;
-                    stopArConn[conn.arrivalStopID * stopOptions + currTripTransferCount] = i;
+                    stopArConn[conn.arrivalStopID * stopOptions + currTripTransferCount] = virtualConnIndex;
                 }
             }
 
-            //At departure stop, can we tranfer to this trip?
-            //For now, use only this constant
-            //int transferPenalty = 120;
+            //At departure stop of conn, can we tranfer to this trip?
+            
+            //For now, use only the transferpenalty constant as a metric
             
             //Later, in transfers.txt is a better value for some stations to extract
             //Later, some estimate can be made whether we are on the same platform etc. etc.
             //Far later, pathways.txt can be used for metro stations
 
             //We check every transfer count we can be in
-            
-            int depNode = sm.stopsVector[conn.departureStopID].nodeID;
+            int depNode = sm.stopsVector[conn.departureStopID].nodeID; //Node id of the conn departure platform
+            //Check all transfer counts
             for (int tCount = 0; tCount < maxTransferCount; tCount++) {
                 
                 int newTransferCount = tCount + 1;
-                
                 bool canBoard = false;
 
                 if (depNode != -1) {
+                    //Check each platform of the departure stop, if we are there soon enough
                     for (int platformID : sm.nodeToPlatforms[depNode]) {
                         int arrivalAtHubPlatform = stopArTime[platformID * stopOptions + tCount];
                         
-                        if (arrivalAtHubPlatform == INF) continue; //Surely cant board 
+                        if (arrivalAtHubPlatform == INF) continue; //Surely cant board, we arent there 
                         
-                        if (arrivalAtHubPlatform + TRANSFER_PEN_DEFAULT <= conn.departureTime) {
+                        if (arrivalAtHubPlatform + transferPenalty <= conn.departureTime) {
                             canBoard = true;
                             break; //We found a way to catch this connection
                         }
                     }
                 }
                 else {
-                    if (stopArTime[conn.departureStopID * stopOptions + tCount] + TRANSFER_PEN_DEFAULT <= conn.departureTime) {
-                        canBoard = true;
-                    }
+                    continue; //Every valid platform should have a nodeID
                 }
 
                 if (canBoard) {
                     int newTransferC = tCount + 1; //Add the new transfer
 
-                    if (newTransferC < tripsBoarded[conn.tripID]) {
+                    if (newTransferC < *tripsBoardedRef) {
                         //If we improved the transfer count to get to the trip
-                        tripsBoarded[conn.tripID] = newTransferC;
+                        *tripsBoardedRef = newTransferC;
                     }
                     currTripTransferCount = newTransferC;
                     //We update the arrival stop (if needed)
                     if (conn.arrivalTime < stopArTime[conn.arrivalStopID * stopOptions + newTransferC]) {
                         stopArTime[conn.arrivalStopID * stopOptions + newTransferC] = conn.arrivalTime;
-                        stopArConn[conn.arrivalStopID * stopOptions + newTransferC] = i;
+                        stopArConn[conn.arrivalStopID * stopOptions + newTransferC] = virtualConnIndex;
                     }
                 }
 
@@ -293,8 +348,6 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
                 }
             }
         }
-
-
         //Nothing was found, no way to get from A to B, return empty
         if (bestTime == INF) {
             std::cout << "Nothing was found" <<std::endl;
@@ -309,38 +362,57 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
         while (true) {
             //If we reached the starting node, we are done
             if (sm.stopsVector[currentStop].nodeID == sm.stopsVector[depStopID].nodeID) {
-                break;
+                break; //Reached the start, backtrack finished
             }
 
-            int connIdx = stopArConn[currentStop * stopOptions + currentK];
-            if (connIdx == -1) break;
+            //Get conn that brought us to the end stop
+            int connIndex = stopArConn[currentStop * stopOptions + currentK];
+            if (connIndex == -1) break;
 
-            int currentTrip = connectionsVector[connIdx].tripID;
-            int stepConnIdx = connIdx;
+            //If is is above shifted, get the original one for indexing
+            bool isShiftedToday = (connIndex >= connCount);
+            int fixedConnIndex = isShiftedToday ? (connIndex - connCount) : connIndex;
+
+            int currentTrip = connectionsVector[fixedConnIndex].tripID;
+            int stepConnIndex = connIndex;
 
             //Trace the trip backwards, until we know we had to transfer 
             while (true) {
-                const auto& c = connectionsVector[stepConnIdx];
-                resultJourney.push_back(c);
+                //Get the actual index of the connection in the vector, not the shifted one
+                bool stepIsShifted = (stepConnIndex >= connCount);
+                int actualIndex = stepIsShifted ? (stepConnIndex - connCount) : stepConnIndex;
+
+                connection c = connectionsVector[actualIndex];
+                connection unshiftedC = c; //Saving the original for UI 
+
+                if (stepIsShifted) {
+                    //If the conneciton was shifted, then fix it 
+                    c.departureTime += shiftToday;
+                    c.arrivalTime += shiftToday;
+                }
+
+                resultJourney.push_back(unshiftedC);
 
                 int prevStop = c.departureStopID;
                 bool boardedHere = false;
 
-                // Did we transfer onto this trip at prevStop?
+                //Did we transfer onto this trip at prevStop?
                 if (currentK > 0) {
                     int prevNode = sm.stopsVector[prevStop].nodeID;
                     for (int platformID : sm.nodeToPlatforms[prevNode]) {
                         //If we arrived here earlier than the departure of the trip
-                        if (stopArTime[platformID * stopOptions + (currentK - 1)] + TRANSFER_PEN_DEFAULT <= c.departureTime) {
+                        if (stopArTime[platformID * stopOptions + (currentK - 1)] + transferPenalty <= c.departureTime) {
+                            //then we transfered and adjust accordingly
                             currentK--;
                             currentStop = platformID;
                             boardedHere = true;
                             break;
+                            
                         }
                     }
                 }
                 else {
-                    //If we sstarted the stop there
+                    //If we started at the stop there, check if we are where we should start
                     if (sm.stopsVector[prevStop].nodeID == sm.stopsVector[depStopID].nodeID) {
                         currentStop = prevStop;
                         boardedHere = true;
@@ -348,23 +420,25 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
                 }
 
                 if (boardedHere) {
-                    break; //Break to outer loop
+                    break; //Break to outer loop - we found the transfer point 
                 }
 
                 //We must have stayed at the trip
                 bool foundPrevLeg = false;
                 //Iterating backwards in connections until we find next with the same tripID
-                for (int j = stepConnIdx - 1; j >= 0; --j) {
+                for (int j = actualIndex - 1; j >= 0; --j) {
                     if (connectionsVector[j].tripID == currentTrip && connectionsVector[j].arrivalStopID == prevStop) {
-                        stepConnIdx = j;
+                        stepConnIndex = j + (stepIsShifted ? connCount : 0);
                         foundPrevLeg = true;
                         break;
                     }
                 }
 
+                //We havent found anything, backtracking failed
                 if (!foundPrevLeg) {
-                    currentStop = prevStop; //Failsafe for corrupted GTFS data
-                    break;
+                    std::cerr << "[connectionScan] Backtracking failed: trip=" << currentTrip
+                        << " stepConnIdx=" << stepConnIndex << " prevStop=" << prevStop << std::endl;
+                    return std::vector<connection>();
                 }
             }
 

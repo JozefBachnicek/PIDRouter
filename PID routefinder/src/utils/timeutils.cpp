@@ -69,3 +69,20 @@ int getDayOfWeek(int yyyymmdd) {
     // Shift it so 0=Monday, 7=Sunday 
     return (dow + 6) % 7;
 }
+
+int getYesterdayDate(int today) {
+    //Generate yesterdays date
+    int y = today / 10000;
+    int m = (today / 100) % 100;
+    int d = today % 100;
+
+    std::tm date_tm = {};
+    date_tm.tm_year = y - 1900;
+    date_tm.tm_mon = m - 1;
+    date_tm.tm_mday = d - 1; //Shift back one day
+    date_tm.tm_isdst = -1;
+    std::mktime(&date_tm);
+
+    int depDateYest = (date_tm.tm_year + 1900) * 10000 + (date_tm.tm_mon + 1) * 100 + date_tm.tm_mday;
+    return depDateYest;
+}
