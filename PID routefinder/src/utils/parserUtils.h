@@ -8,11 +8,15 @@
 #include <unordered_map>
 #include <istream>
 
+//Class containing all the function for efficient parsing
 class Parser {
 public:
 	
     //Parse the csv line into a vector of stringviews
+    //input (line) hat to outlive the stringviews!
+    //Used to avoid at least some string copying.
     std::vector<std::string_view> parseCsvLine(const std::string& line) {
+        
         std::vector<std::string_view> fields;
         bool inQuotes = false;
         size_t fieldStart = 0;
@@ -63,57 +67,7 @@ public:
     {"\xC3\x9C","u"}, {"\xC3\xBC","u"}, {"\xC3\x9F","ss"}
     };
 
-    static std::string normalizeStream(std::istream& is) {
-        std::string result;
-        char c;
-        bool inQuotes = false;
-
-        while (is.get(c)) {
-            unsigned char uc = static_cast<unsigned char>(c);
-
-            //All the weird acting characters
-            if (c == '"') { inQuotes = !inQuotes; continue; }
-            if (c == ',' && !inQuotes) break;
-            if (c == '\n' || c == '\r') break;
-
-            //Everything that is in ascii to 127
-            if (uc < 128) {
-                if (uc >= 'A' && uc <= 'Z') {
-                    result += static_cast<char>(uc + 32); //Change to lowercase
-                }
-                else {
-                    result += c; //Keeps everything non-upper as is
-                }
-            }
-
-            //Multi-byte Czech/German/Slovak (ASCII 128+)
-            else if (uc >= 0xC0) {
-                std::string multiByte;
-                multiByte += c;
-                //Peek and grab the rest of the UTF-8 sequence (usually 1 more byte for Czech/German)
-                if (uc >= 0xC0 && uc <= 0xDF) {
-                    multiByte += (char)is.get();
-                }
-                else if (uc >= 0xE0 && uc <= 0xEF) {
-                    multiByte += (char)is.get();
-                    multiByte += (char)is.get();
-                }
-
-                if (translationTable.count(multiByte)) {
-                    result += translationTable.at(multiByte);
-                }
-                else {
-                    //If not in table, we keep it or discard it
-                    //For searchName, we usually want to keep it or lowercase it
-                    result += multiByte;
-                }
-            }
-            else {
-                result += c;
-            }
-        }
-        return result;
-    }
+    
 
     static std::string normalizeString(const std::string& input) {
         std::string result;
