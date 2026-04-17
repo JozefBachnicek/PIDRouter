@@ -133,7 +133,7 @@ public:
 	int loadCalendarDates(const std::filesystem::path& calendarDateFilePath);
 	int loadTrips(const std::filesystem::path& tripsFilePath);
 
-	int loadConnections(std::filesystem::path& connectionsFile, StopManager& sm);
+	int loadConnections(const std::filesystem::path& connectionsFile, StopManager& sm);
 
 	void printConnection(connection con);
 

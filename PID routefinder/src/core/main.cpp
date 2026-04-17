@@ -28,9 +28,9 @@ int main() {
     auto dataPath = Project::GetDataPath();
     FileManager fm(dataPath);
 
-    std::filesystem::path zipFile = fm.zipDataPath;
-    std::filesystem::path versionFile = fm.versionFilePath;
-    std::filesystem::path extractedFolderPath = fm.extractedFolderPath;
+    std::filesystem::path zipFile = fm.getZipDataPath();
+    std::filesystem::path versionFile = fm.getVersionFilePath();
+    std::filesystem::path extractedFolderPath = fm.getExtractedFolderPath();
     
     fm.setupExtractedFolder();
     
@@ -54,7 +54,7 @@ int main() {
     StopManager stopManager;
 
     //loadStopState is an int that is 0 for success, 1 for fail for now (int for future considerations)
-    int loadStopsState = stopManager.loadStops(fm.stopFile);
+    int loadStopsState = stopManager.loadStops(fm.getStopFile());
 
     if (loadStopsState == 1) {
         //Loading stops failed for whatever reason, throw error
@@ -66,42 +66,42 @@ int main() {
     ConnectionManager cm;
 
     //Load Routes
-    if (cm.loadRoutes(fm.routesFile)) {
+    if (cm.loadRoutes(fm.getRoutesFile())) {
         std::cerr << "Error during routes loading" << std::endl;
         return 1;
     }
     std::cout << "Roads successfully loaded" << std::endl;
 
     //Load calendar
-    if (cm.loadCalendar(fm.calendarFile)) {
+    if (cm.loadCalendar(fm.getCalendarFile())) {
         std::cerr << "Error during calendar loading" << std::endl;
         return 1;
     }
     std::cout << "Calendar successfully loaded" << std::endl;
 
     //Load calendar dates (containing all the exceptions)
-    if (cm.loadCalendarDates(fm.calendarDatesFile)) {
+    if (cm.loadCalendarDates(fm.getCalendarDatesFile())) {
         std::cerr << "Error during calendar dates (exceptions) loading" << std::endl;
         return 1;
     }
     std::cout << "Calendar dates/exceptions successfully loaded" << std::endl;
 
     //Load trips
-    if (cm.loadTrips(fm.tripsFile)) {
+    if (cm.loadTrips(fm.getTripsFile())) {
         std::cerr << "Error during trips loading" << std::endl;
         return 1;
     }
     std::cout << "Trips successfully loaded" << std::endl;
 
     //If we can load old data from binary file, load them
-    if (!wasChanged && std::filesystem::exists(fm.connectionsBinary) ){
+    if (!wasChanged && std::filesystem::exists(fm.getConnectionsBinary()) ){
         //We have current data that can be loaded from binary
         fm.loadBinary(cm.connectionsVector);
         
     }
     else {
         //Data changed, long load from file   
-        if (cm.loadConnections(fm.stopTimesFile, stopManager)) {
+        if (cm.loadConnections(fm.getStopTimesFile(), stopManager)) {
             std::cerr << "Error during trips loading" << std::endl;
             return 1;
         }

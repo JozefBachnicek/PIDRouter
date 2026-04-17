@@ -431,7 +431,7 @@ void ConnectionManager::printConnection(connection con) {
 
 }
 
-int ConnectionManager::loadConnections(std::filesystem::path & connectionsFile, StopManager& sm) {
+int ConnectionManager::loadConnections(const std::filesystem::path & connectionsFile, StopManager& sm) {
 		
 	std::ifstream connStream(connectionsFile);
 
