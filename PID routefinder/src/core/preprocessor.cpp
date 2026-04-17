@@ -231,6 +231,9 @@ int ConnectionManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 			newRoute.routeType = -1;
 		}
 
+		//data[6] is routecolor
+		newRoute.routeColor = (!data[6].empty()) ? std::string(data[6]) : "FFFFFF";
+
 		//Append it to the rest of routes
 		newRoute.internalID = static_cast<int>(routeVector.size());
 		routegtfsToInternal[newRoute.routeGtfsID] = newRoute.internalID;
@@ -406,7 +409,7 @@ int ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 		newTrip.tripGtfs = data[2];
 
 		//Data[3] - destination of the vehicle ("sign at top of the tram")
-		newTrip.direction = data[3];
+		newTrip.headsign = data[3];
 
 		
 		//Append it to the rest of trips

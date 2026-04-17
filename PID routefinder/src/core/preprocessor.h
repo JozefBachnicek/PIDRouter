@@ -81,7 +81,8 @@ struct Trip {
 	
 	int routeId = -1;
 	int serviceId = -1;
-	std::string direction;
+	std::string headsign;
+
 
 	//Other stuff (accessibility, bikes...) can be added later
 };
@@ -92,6 +93,7 @@ struct route {
 	std::string routeShortName;
 	int routeType = 2;
 
+	std::string routeColor;
 	//Rest can be added later (full names, coloring stuff)...
 };
 
@@ -148,8 +150,6 @@ public:
 
 	std::vector<connection> connectionsVector;
 
-
-	
 };
 
 #endif // !PREPROCESSOR_H

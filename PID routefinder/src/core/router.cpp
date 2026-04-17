@@ -21,14 +21,18 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
     connection conn = connVector[0];
     JourneyLeg currLeg = initJourneyLeg(conn);
 
+
     for (auto it = connVector.begin(); it != connVector.end(); ++it) {
         const connection conn = *it;
+        
 
         //Did the user transfer to a new vehicle?
         if (conn.tripID != currLeg.tripID) {
 
             //Get the journey Time in minutes
             currLeg.journeyTime = (currLeg.arrTime - currLeg.depTime) / 60;
+            currLeg.routeColor = cm.routeVector[cm.tripsVector[currLeg.tripID].routeId].routeColor;
+            currLeg.headsign = cm.tripsVector[currLeg.tripID].headsign;
             //Save the finished leg to our list
             result.push_back(currLeg);
 
@@ -40,17 +44,21 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
         //Safely handle arrival stop
         if (!sm.isValidInternalID(conn.arrivalStopID)) {
             currLeg.arrStopName = "Unknown stop (index oor at humanizing result)";
+            currLeg.arrPlatformName = "";
         }
         else {
             currLeg.arrStopName = sm.stopsVector[conn.arrivalStopID].commonName;
         }
 
+        currLeg.arrPlatformName = sm.stopsVector[conn.arrivalStopID].platformCode;
         currLeg.arrTime = conn.arrivalTime;
         currLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
         currLeg.stopCount++;
     }
     //Get the journey Time in minutes
     currLeg.journeyTime = (currLeg.arrTime - currLeg.depTime) / 60;
+    currLeg.routeColor = cm.routeVector[cm.tripsVector[currLeg.tripID].routeId].routeColor;
+    currLeg.headsign = cm.tripsVector[currLeg.tripID].headsign;
     result.push_back(currLeg);
 
     return result;

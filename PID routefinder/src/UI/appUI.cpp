@@ -113,6 +113,30 @@ void AppUI::generateDateOptions() {
     }
 }
 
+ImVec4 AppUI::hexToImVec4(const std::string& hexStr) {
+    std::string hex = hexStr;
+
+    //Fallback to white for incorrect input
+    if (hex.length() != 6) {
+        return ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+
+    //Parse the R, G, and B hex pairs into integers
+    int r, g, b;
+    try {
+        r = std::stoi(hex.substr(0, 2), nullptr, 16);
+        g = std::stoi(hex.substr(2, 2), nullptr, 16);
+        b = std::stoi(hex.substr(4, 2), nullptr, 16);
+    }
+    catch (...) {
+        return ImVec4(1.0f, 1.0f, 1.0f, 1.0f); //Fallback on error
+    }
+
+    //ImGui needs values from 0.0f to 1.0f
+    return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, 1.0f);
+}
+
 void AppUI::drawMainWindow() {
     //Force Imgui to SFML window
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
@@ -202,7 +226,6 @@ void AppUI::drawMainWindow() {
     if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
         if (departureMinute > 59) departureMinute = 0;
         if (departureMinute < 0) departureMinute = 55;
-        departureMinute = (departureMinute / 5) * 5;
     }
 
     //Date dropdown
@@ -280,23 +303,48 @@ void AppUI::drawMainWindow() {
                 "Total Travel Time: %d minutes (%d transfers)",
                 totalMinutes, currentRoute.size() - 1);
             
-            for (const auto& leg : currentRoute) {
+            for (size_t i = 0; i < currentRoute.size(); ++i) {
+                const auto& leg = currentRoute[i];
+                   
+                //Transfer block 
+                if (i > 0) {
+                    const auto& prevLeg = currentRoute[i - 1];
+
+                    //Calculate walking time
+                    int transferTime = (leg.depTime - prevLeg.arrTime) / 60;
+
+                    //Safely grab the platform names (falling back to the stop name if it's missing0
+                    std::string p1 = prevLeg.arrPlatformName.empty() ? prevLeg.arrStopName : prevLeg.arrPlatformName;
+                    std::string p2 = leg.depPlatformName.empty() ? leg.depStopName : leg.depPlatformName;
+
+                    
+                    ImGui::Spacing();
+                    ImGui::Indent(15.0f); // Push it inward so it looks like a connector
+                    ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1.0f), // Grey color
+                        "|  Transfer (%d min)", transferTime);
+                    ImGui::Unindent(15.0f);
+                    ImGui::Spacing();
+                }
+
                 ImGui::PushID(leg.tripID + leg.depTime); //Unique ID for ImGui elements
 
-                // Draw a nice bordered box for each leg
+                //Box for each leg
                 ImGui::BeginChild("LegBox", ImVec2(0, 80), true);
 
-                // Top row: Times and Vehicle
+                //Top row: Times and Vehicle
                 ImGui::Text("%s - %s (%d min)",
                     intToHumanTime(leg.depTime).c_str(),
                     intToHumanTime(leg.arrTime).c_str(),
-                    leg.journeyTime);                ImGui::SameLine();
+                    leg.journeyTime);                
+                ImGui::SameLine();
 
-                ImGui::TextColored(ImVec4(0.2f, 0.8f, 0.2f, 1.0f), " | Line: %s", leg.lineName.c_str());
+                ImGui::TextColored(hexToImVec4(leg.routeColor), " | Line: %s -> %s",
+                    leg.lineName.c_str(),
+                    leg.headsign.c_str());
 
-                // Bottom row: Stops
-                ImGui::Text("From: %s; Platform: %s", leg.depStopName.c_str(), leg.depPlatformName.c_str());
-                ImGui::Text("To:   %s; Platform: %s", leg.arrStopName.c_str(), leg.arrPlatformName.c_str());
+                //Bottom row: Stops
+                ImGui::Text("From: %s", leg.depStopName.c_str());
+                ImGui::Text("To:     %s", leg.arrStopName.c_str());
 
                 ImGui::EndChild();
                 ImGui::PopID();

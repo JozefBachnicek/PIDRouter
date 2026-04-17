@@ -4,7 +4,7 @@
 #include "core/router.h"
 #include "core/preprocessor.h"
 #include <vector>
-
+#include "imgui.h"
 class AppUI {
 public:
     //Constructor takes what it needs from backend
@@ -47,6 +47,8 @@ private:
 
     //Screen drawing
     void drawMainWindow();
+
+    ImVec4 hexToImVec4(const std::string& hexStr);
 };
 
 #endif // APP_UI_H

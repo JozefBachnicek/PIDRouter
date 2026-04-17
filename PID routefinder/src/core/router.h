@@ -40,6 +40,9 @@ struct JourneyLeg {
 	//Vehicle info
 	std::string lineName;
 	int tripID = 0;
+
+	std::string routeColor;
+	std::string headsign;
 	//Todo - all the bools for barrierfree, accessibility, etc. etc....
 };
 
