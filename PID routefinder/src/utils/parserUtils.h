@@ -38,38 +38,6 @@ public:
         return fields;
     }
 
-    //Currently not used
-    int parseAswNode(std::string stopId) {
-        //Logic to strip 'U' and 'Z...' to get the middle number
-        //Example: "U279Z1" -> 279
-        return std::stoi(stopId.substr(1, stopId.find_first_of("ZV") - 1));
-    }
-
-    //Currently not used
-    int parseAswPlatform(std::string stopId) {
-        
-        size_t zPos = stopId.find_first_of("ZVKS");
-
-        if (zPos != std::string::npos && zPos + 1 < stopId.length()) {
-            std::string platformPart = stopId.substr(zPos + 1);
-
-            // Remove trailing 'P' or other non-digit characters
-            // We look for the first character that isn't a number
-            size_t lastDigit = platformPart.find_first_not_of("0123456789");
-
-            if (lastDigit != std::string::npos) {
-                platformPart = platformPart.substr(0, lastDigit);
-            }
-
-            // Final check: is the string empty after stripping?
-            if (!platformPart.empty()) {
-                return std::stoi(platformPart);
-            }
-        }
-        return 0; // Default if no platform info exists
-    }
-
-
 private:
     std::string_view trimQuotes(std::string_view field) {
         if (field.size() >= 2 && field.front() == '"' && field.back() == '"') {
