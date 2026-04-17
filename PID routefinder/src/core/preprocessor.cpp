@@ -557,4 +557,49 @@ void StopManager::filterStops(std::string_view buffer, std::vector<int>& targetL
 }
 
 
+bool ConnectionManager::saveConnectionsBinary(const std::filesystem::path& binPath) const {
 
+    // Use std::ios::trunc to ensure we overwrite any old data
+    std::ofstream out(binPath, std::ios::binary | std::ios::trunc);
+
+    if (!out) {
+        std::cerr << "Failed to open " << binPath << " for writing" << std::endl;
+        return false;
+    }
+
+    size_t cSize = connectionsVector.size();
+    out.write(reinterpret_cast<const char*>(&cSize), sizeof(cSize));
+    if (cSize > 0) {
+        out.write(reinterpret_cast<const char*>(connectionsVector.data()), cSize * sizeof(connection));
+    }
+	return true;
+}
+
+bool ConnectionManager::loadConnectionsBinary(const std::filesystem::path& binPath) {
+	constexpr size_t MAX_SAFE_CONNECTIONS = 10000000; //Prague has ~1.6m, so 10m is surely too much
+    constexpr size_t MIN_SAFE_CONNECTIONS = 100000; //Prague has ~1.6m, so 100000 is too little
+
+
+    std::ifstream in(binPath, std::ios::binary);
+
+    if (!in.is_open()) {
+        std::cerr << "Binary cache not found: " << binPath << std::endl;
+        return false;
+    }
+
+    size_t cSize = 0;
+    if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return false;
+
+    //Sanity check to prevent bad alloc if file is corrupted
+    if ((cSize > MAX_SAFE_CONNECTIONS) || (MIN_SAFE_CONNECTIONS > cSize)) { //Prague has roughly 1,6m 
+        std::cerr << "Binary file header looks corrupted!" << std::endl;
+        return false;
+    }
+
+    connectionsVector.resize(cSize);
+    if (cSize > 0) {
+        in.read(reinterpret_cast<char*>(connectionsVector.data()), cSize * sizeof(connection));
+    }
+
+	return true;
+}

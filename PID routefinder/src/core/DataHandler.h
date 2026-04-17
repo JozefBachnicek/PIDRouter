@@ -36,11 +36,6 @@ public:
     //Handles data extraction from data folder to extracted folder
     void extractData();
 
-    //Saves connection vector into a binary file
-    void saveBinary(const std::vector<connection>& connections);
-    //Loads binary from a .bin file into the given vector
-    void loadBinary(std::vector<connection>& connections);
-
     //Public getters for filesystem::paths 
     const std::filesystem::path& getDataPath() const { return dataPath; }
     const std::filesystem::path& getZipDataPath() const { return zipDataPath; }

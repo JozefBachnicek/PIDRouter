@@ -15,6 +15,8 @@
 #include "utils/timeutils.h"
 
 #pragma pack(push, 1)
+
+//Has to be plain type to enable saving to binary!!!
 struct connection
 {
 	int departureStopID;
@@ -134,6 +136,9 @@ public:
 	int loadTrips(const std::filesystem::path& tripsFilePath);
 
 	int loadConnections(const std::filesystem::path& connectionsFile, StopManager& sm);
+
+	bool loadConnectionsBinary(const std::filesystem::path& binPath);
+	bool saveConnectionsBinary(const std::filesystem::path& binPath) const;
 
 	void printConnection(connection con);
 

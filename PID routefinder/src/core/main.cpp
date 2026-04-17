@@ -93,23 +93,24 @@ int main() {
     }
     std::cout << "Trips successfully loaded" << std::endl;
 
+    bool loadedFromBinary = false;
     //If we can load old data from binary file, load them
     if (!wasChanged && std::filesystem::exists(fm.getConnectionsBinary()) ){
         //We have current data that can be loaded from binary
-        fm.loadBinary(cm.connectionsVector);
+        loadedFromBinary = cm.loadConnectionsBinary(fm.getConnectionsBinary());
         
     }
-    else {
+    if(!loadedFromBinary) {
         //Data changed, long load from file   
         if (cm.loadConnections(fm.getStopTimesFile(), stopManager)) {
-            std::cerr << "Error during trips loading" << std::endl;
+            std::cerr << "Error during connections loading" << std::endl;
             return 1;
         }
-        std::cout << "Trips successfully loaded" << std::endl;
+        std::cout << "Connections successfully loaded" << std::endl;
 
         //Save binary
         try {
-            fm.saveBinary(cm.connectionsVector);
+            cm.saveConnectionsBinary(fm.getConnectionsBinary());
         }
         catch (const std::exception & e) {
             std::cerr << "Binary connections file failed to save" << e.what() << std::endl;
