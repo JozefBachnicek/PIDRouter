@@ -303,12 +303,11 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
             return resultJourney;
         }
 
-        //Backtracking
+        //-------------- Backtracking result journey ----------------
 
         int currentStop = bestPlatform;
         int currentK = bestTransferK;
 
-       
         while (true) {
             //If we reached the starting node, we are done
             if (sm.stopsVector[currentStop].nodeID == sm.stopsVector[depStopID].nodeID) {
@@ -318,41 +317,60 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
             int connIdx = stopArConn[currentStop * stopOptions + currentK];
             if (connIdx == -1) break;
 
-            const auto& c = connectionsVector[connIdx];
-            resultJourney.push_back(c);
+            int currentTrip = connectionsVector[connIdx].tripID;
+            int stepConnIdx = connIdx;
 
-            int prevStop = c.departureStopID; //Platform where current connection departed
+            //Trace the trip backwards, until we know we had to transfer 
+            while (true) {
+                const auto& c = connectionsVector[stepConnIdx];
+                resultJourney.push_back(c);
 
-            //Did we stay on the same trip?
-            int potentialPrevConnIdx = stopArConn[prevStop * stopOptions + currentK];
-            if (potentialPrevConnIdx != -1 && connectionsVector[potentialPrevConnIdx].tripID == c.tripID) {
-                //We stayed on the vehicle. 
-                currentStop = prevStop;
-            }
-            //If not, we must have transferred at this node
-            else if (currentK > 0) {
-                int prevNode = sm.stopsVector[prevStop].nodeID;
-                bool foundTransfer = false;
+                int prevStop = c.departureStopID;
+                bool boardedHere = false;
 
-                //Find WHICH platform brought us to this node in time
-                for (int platformID : sm.nodeToPlatforms[prevNode]) {
-                    if (stopArTime[platformID * stopOptions + (currentK - 1)] + 120 <= c.departureTime) {
-                        currentK--;
-                        currentStop = platformID;
-                        foundTransfer = true;
+                // Did we transfer onto this trip at prevStop?
+                if (currentK > 0) {
+                    int prevNode = sm.stopsVector[prevStop].nodeID;
+                    for (int platformID : sm.nodeToPlatforms[prevNode]) {
+                        //If we arrived here earlier than the departure of the trip
+                        if (stopArTime[platformID * stopOptions + (currentK - 1)] + TRANSFER_PEN_DEFAULT <= c.departureTime) {
+                            currentK--;
+                            currentStop = platformID;
+                            boardedHere = true;
+                            break;
+                        }
+                    }
+                }
+                else {
+                    //If we sstarted the stop there
+                    if (sm.stopsVector[prevStop].nodeID == sm.stopsVector[depStopID].nodeID) {
+                        currentStop = prevStop;
+                        boardedHere = true;
+                    }
+                }
+
+                if (boardedHere) {
+                    break; //Break to outer loop
+                }
+
+                //We must have stayed at the trip
+                bool foundPrevLeg = false;
+                //Iterating backwards in connections until we find next with the same tripID
+                for (int j = stepConnIdx - 1; j >= 0; --j) {
+                    if (connectionsVector[j].tripID == currentTrip && connectionsVector[j].arrivalStopID == prevStop) {
+                        stepConnIdx = j;
+                        foundPrevLeg = true;
                         break;
                     }
                 }
 
-                if (!foundTransfer) {
-                    currentStop = prevStop; //Failsafe
+                if (!foundPrevLeg) {
+                    currentStop = prevStop; //Failsafe for corrupted GTFS data
+                    break;
                 }
             }
-            else {
-                currentStop = prevStop; //Start of journey
-            }
 
-            if (resultJourney.size() > 1000) break; //Safety to avoind infinite loops
+            if (resultJourney.size() > 1000) break; //Safety
         }
 
         std::reverse(resultJourney.begin(), resultJourney.end()); //Un-backtrack the journey
