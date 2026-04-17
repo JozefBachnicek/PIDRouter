@@ -128,7 +128,7 @@ void FileManager::loadBinary(std::vector<connection>& connections) {
     if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return;
 
     //Sanity check to prevent bad alloc if file is corrupted
-    if (cSize > MAX_SAFE_CONNECTIONS) { //Prague has roughly 1,6m 
+    if ((cSize > MAX_SAFE_CONNECTIONS) || (MIN_SAFE_CONNECTIONS > cSize)) { //Prague has roughly 1,6m 
         std::cerr << "Binary file header looks corrupted!" << std::endl;
         return;
     }
