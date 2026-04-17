@@ -10,45 +10,6 @@
 #include "utils/timeutils.h"
 #include "UI/appUI.h"
 
-//* Older test for testing the CSA at console. Given the UI, its mostly obsolete.
-void smallCSAtest(Router& router, StopManager& sm, ConnectionManager& cm,
-    std::string depStopGTFS, std::string arrStopGTFS, std::string time) {
-
-
-    int depStop = sm.getInternalID(depStopGTFS);
-    int arrStop = sm.getInternalID(arrStopGTFS);
-    int gtfsTime = GTFSTimeToSecFast(time);
-
-    if (depStop == -1 || arrStop == -1) {
-        std::cerr << "CRITICAL ERROR: One or both stops were not found in the StopManager!" << std::endl;
-        std::cerr << "Check if the GTFS IDs are correct." << std::endl;
-        return;
-    }
-
-    // 2. SAFETY CHECK: Did the data load properly?
-    if (cm.connectionsVector.empty() || cm.tripsVector.empty()) {
-        std::cerr << "CRITICAL ERROR: Connections or Trips data is empty!" << std::endl;
-        return;
-    }
-
-    std::cout << sm.stopsVector[depStop].commonName << sm.stopsVector[arrStop].commonName << std::endl;
-    
-    JourneyQuerry querry;
-    querry.departureStopID = depStop;
-    querry.arrivalStopID = arrStop;
-    querry.depTimeHour = 8;
-    querry.depTimeMin = 0;
-    querry.maxTransfers = 5;
-    std::vector<JourneyLeg> result = router.routerQuerry(querry);
-
-    for (auto it = result.begin(); it != result.end(); it++) {
-        JourneyLeg leg = *it;
-        
-        std::cout << leg.depStopName << " " << leg.arrStopName <<std::endl;
-    }
-
-}
-
 void setupConsoleEncoding() {
 #ifdef _WIN32
     std::system("chcp 65001"); //So win console handles utf8 well
@@ -162,33 +123,7 @@ int main() {
 
     //The public transport router itself
     Router router(stopManager, cm);
-    
-    
-    //Testing CSA at console - whether we get valid connection array
-    //Currently not needed
-    /*
-    //Strasnicka - Veleslavin
-    smallCSAtest(router, stopManager, connectionManager,
-        "U713Z102P", "U462Z102P", "07:30:00");
-
-    //Nadr. Holesovice - Veleslavin
-    smallCSAtest(router, stopManager, connectionManager,
-        "U115Z8P", "U462Z102P", "07:30:00");
-
-    //Pelc - Sprava socialniho zabez
-    smallCSAtest(router, stopManager, connectionManager,
-        "U536Z3P", "U817Z1P", "19:30:00");
-    //Ssz - Pelc
-    smallCSAtest(router, stopManager, connectionManager,
-        "U817Z1P", "U536Z3P", "19:30:00");
-
-    //Praha hl.n - Kolín
-    smallCSAtest(router, stopManager, connectionManager,
-        "U142Z301", "U2816Z301", "7:30:00");
-        */
-
-    
-    
+      
     //UI stuff
 
     AppUI ui(router, stopManager);
