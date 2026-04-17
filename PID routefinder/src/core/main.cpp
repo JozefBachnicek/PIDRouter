@@ -106,8 +106,6 @@ int main() {
             std::cerr << "Error during connections loading" << std::endl;
             return 1;
         }
-        std::cout << "Connections successfully loaded" << std::endl;
-
         //Save binary
         try {
             cm.saveConnectionsBinary(fm.getConnectionsBinary());

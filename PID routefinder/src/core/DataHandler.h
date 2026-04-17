@@ -3,8 +3,7 @@
 
 #include <string>
 #include <filesystem>
-
-#include "preprocessor.h"
+#include <vector>
 
 //Class that handles HTTP comunication, zip extraction and manages filepaths
 //Also handles reading/writing binary of connections vector.
