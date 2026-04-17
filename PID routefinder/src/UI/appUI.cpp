@@ -202,6 +202,7 @@ void AppUI::drawMainWindow() {
     if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
         if (departureMinute > 59) departureMinute = 0;
         if (departureMinute < 0) departureMinute = 55;
+        departureMinute = (departureMinute / 5) * 5;
     }
 
     //Date dropdown
@@ -227,6 +228,22 @@ void AppUI::drawMainWindow() {
     }
 
     ImGui::PopItemWidth();
+
+    if (selectedDateIndex == 0) { //If "Today" is selected, to prevent issues with night busses
+        auto now = std::chrono::system_clock::now();
+        std::time_t now_c = std::chrono::system_clock::to_time_t(now);
+        std::tm* localTime = std::localtime(&now_c);
+
+        int currentHour = localTime->tm_hour;
+
+        if (currentHour >= 6) {
+            if (departureHour < 6) {
+                departureHour = 6;
+                departureMinute = 0;
+            }
+        }
+    }
+
     ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);
 
 
@@ -249,21 +266,33 @@ void AppUI::drawMainWindow() {
             routeFound = !currentRoute.empty();
         }
     }
-
+    ImGui::Separator();
     // -------- Results --------------
     if (searchCompleted) {
         if (!routeFound) ImGui::TextColored(ImVec4(1, 0, 0, 1), "No route found.");
         else {
+            //Calculate total time
+            int totalStartTime = currentRoute.front().depTime;
+            int totalEndTime = currentRoute.back().arrTime;
+            int totalMinutes = (totalEndTime - totalStartTime) / 60;
+
+            ImGui::TextColored(ImVec4(0.2f, 0.8f, 1.0f, 1.0f),
+                "Total Travel Time: %d minutes (%d transfers)",
+                totalMinutes, currentRoute.size() - 1);
+            
             for (const auto& leg : currentRoute) {
-                ImGui::PushID(leg.tripID + leg.depTime); // Unique ID for ImGui elements
+                ImGui::PushID(leg.tripID + leg.depTime); //Unique ID for ImGui elements
 
                 // Draw a nice bordered box for each leg
                 ImGui::BeginChild("LegBox", ImVec2(0, 80), true);
 
                 // Top row: Times and Vehicle
-                ImGui::Text("%s - %s", intToHumanTime(leg.depTime).c_str(), intToHumanTime(leg.arrTime).c_str());
-                ImGui::SameLine();
-                ImGui::TextColored(ImVec4(0.2f, 0.8f, 0.2f, 1.0f), " | Vehicle: %s", leg.lineName.c_str());
+                ImGui::Text("%s - %s (%d min)",
+                    intToHumanTime(leg.depTime).c_str(),
+                    intToHumanTime(leg.arrTime).c_str(),
+                    leg.journeyTime);                ImGui::SameLine();
+
+                ImGui::TextColored(ImVec4(0.2f, 0.8f, 0.2f, 1.0f), " | Line: %s", leg.lineName.c_str());
 
                 // Bottom row: Stops
                 ImGui::Text("From: %s; Platform: %s", leg.depStopName.c_str(), leg.depPlatformName.c_str());

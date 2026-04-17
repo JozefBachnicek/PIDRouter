@@ -27,6 +27,8 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
         //Did the user transfer to a new vehicle?
         if (conn.tripID != currLeg.tripID) {
 
+            //Get the journey Time in minutes
+            currLeg.journeyTime = (currLeg.arrTime - currLeg.depTime) / 60;
             //Save the finished leg to our list
             result.push_back(currLeg);
 
@@ -47,7 +49,8 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
         currLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
         currLeg.stopCount++;
     }
-
+    //Get the journey Time in minutes
+    currLeg.journeyTime = (currLeg.arrTime - currLeg.depTime) / 60;
     result.push_back(currLeg);
 
     return result;
