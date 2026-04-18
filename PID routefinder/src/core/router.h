@@ -83,8 +83,7 @@ public:
 		: connectionsVector(tm_.getConnectionsVector()),
 		  stopCount(static_cast<int>(sm_.getStopsVector().size())),
 		  tripCount(static_cast<int>(tm_.getTripsVector().size())),
-		  stopArTime(), stopArConn(), tripsBoarded(),
-		  sm(sm_), tm(tm_) { }
+		  stopArTime(), stopArConn(), sm(sm_), tm(tm_) {}
 
 	std::vector<JourneyLeg> routerQuerry(const JourneyQuerry & querry);
 
