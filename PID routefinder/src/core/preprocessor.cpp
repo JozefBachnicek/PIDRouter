@@ -239,7 +239,7 @@ bool TransitManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 		//data[0] - routeID
 		newRoute.routeGtfsID = data[0];
 		
-		//data[2] - route short name, or as people know it
+		//data[2] - route short name, or as people know it, (A, 22, 187)...
 		newRoute.routeShortName = data[2];
 		
 		//Data[4] - route type, see more at GTFS reference (train/bus/ferry/whatever)
