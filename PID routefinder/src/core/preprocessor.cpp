@@ -42,8 +42,6 @@ int StopManager::loadStops(const std::filesystem::path & stopFile) {
 
 
 	std::string line;
-	Parser parser;
-	StringUtils stringUtils;
 	
 
 	//Empty read header line, if file is empty, return error
@@ -55,7 +53,7 @@ int StopManager::loadStops(const std::filesystem::path & stopFile) {
 	while (getline(stopStream, line)) {
 		if (line.empty()) continue; //Empty line is skipped
 
-		auto data = parser.parseCsvLine(line);
+		auto data = Parser::parseCsvLine(line);
 		if (data.empty()) continue;
 		if (data.size() < 14) continue; //Invalid line, need to reach asw columns
 
@@ -66,13 +64,12 @@ int StopManager::loadStops(const std::filesystem::path & stopFile) {
 
 		//Id is mandatory
 		std::string gtfsId(data[0]);
-		stringUtils.trim(gtfsId);
 		if (gtfsId.empty()) continue;
 		newStop.gtfsID = gtfsId;
 
 		//Common name of the platform/point/whatever
 		newStop.commonName = data[1];
-		newStop.normalizedName = stringUtils.normalizeString(newStop.commonName);
+		newStop.normalizedName = StringUtils::normalizeString(newStop.commonName);
 
 		//Parse latitude longitude 
 		float lat = -1.0f, lon = -1.0f;
@@ -154,7 +151,6 @@ int StopManager::loadStops(const std::filesystem::path & stopFile) {
 		//data[13] is zone type, from prague gtfs spec, if 0, not for passengers		
 		
 		std::string passengerFlag(data[13]);
-		stringUtils.trim(passengerFlag);
 		newStop.isPassenger = (passengerFlag != "0" && passengerFlag != "");
 		
 		

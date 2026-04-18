@@ -13,6 +13,7 @@
 
 #include "utils/parserUtils.h"
 #include "utils/timeutils.h"
+#include "utils/stringUtils.h"
 
 #pragma pack(push, 1)
 
