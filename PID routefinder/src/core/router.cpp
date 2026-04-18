@@ -242,6 +242,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
             int virtualConnIndex = -1;  //Stores the index normallly for yesterday, adds conncount for today
             int* tripsBoardedRef = nullptr;
             if (useYesterday) {
+                //Use the connection for yesterday
                 conn = conns[ptrYest];
                 isActive = tripsActiveYest[conn.tripID];
                 virtualConnIndex = ptrYest; //Normal index
@@ -249,6 +250,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
                 ptrYest++;
             }
             else {
+                //Use the conneciton for today
                 conn = conns[ptrToday];
                 conn.departureTime += shiftToday; // Shift the time forward 24h
                 conn.arrivalTime += shiftToday;
@@ -458,7 +460,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
                 }
             }
 
-            if (resultJourney.size() > 1000) break; //Safety
+            if (resultJourney.size() > 1000) break; //For safety
         }
 
         std::reverse(resultJourney.begin(), resultJourney.end()); //Un-backtrack the journey
