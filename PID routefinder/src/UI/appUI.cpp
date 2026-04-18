@@ -44,7 +44,7 @@ void AppUI::run() {
     ImFont* mainFont = io.Fonts->AddFontFromFileTTF("assets/Roboto-Regular.ttf", 20.0f, NULL, ranges);
 
     if (mainFont == nullptr) {
-        // Fallback warning if the font still can't be found
+        //Fallback if font cant be found
         printf("ERROR: Could not load assets/Roboto-Regular.ttf.\n");
     }
     ImGui::SFML::UpdateFontTexture();
@@ -73,8 +73,7 @@ void AppUI::run() {
     ImGui::SFML::Shutdown();
 }
 
-
-
+//Generates date options both for user and in format for router based on system clock
 void AppUI::generateDateOptions() {
     dateLabels.clear();
     dateValues.clear();
@@ -113,6 +112,7 @@ void AppUI::generateDateOptions() {
     }
 }
 
+//Converts RRGGBB hex string into ImVec4 format.
 ImVec4 AppUI::hexToImVec4(const std::string& hexStr) {
     std::string hex = hexStr;
 
@@ -137,6 +137,7 @@ ImVec4 AppUI::hexToImVec4(const std::string& hexStr) {
     return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, 1.0f);
 }
 
+//Draws the application window
 void AppUI::drawMainWindow() {
     //Force Imgui to SFML window
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
@@ -151,11 +152,13 @@ void AppUI::drawMainWindow() {
     
     float halfWidth = (ImGui::GetContentRegionAvail().x * 0.5f) - 10.0f;
 
-    ImGui::BeginChild("LeftColumn", ImVec2(halfWidth, 180));
     // --- DEPARTURE SEARCH ---
-    ImGui::PushID("DepSection"); // Added PushID
+
+    ImGui::BeginChild("LeftColumn", ImVec2(halfWidth, 180));
+    ImGui::PushID("DepSection");
     ImGui::Text("Departure:");
     
+    //Departure search buttin
     //InputText returns true only when user types, so it runs only when needed
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 30.0f);
     if (ImGui::InputText("##SearchField", depSearchBuf, sizeof(depSearchBuf))) {
@@ -163,12 +166,15 @@ void AppUI::drawMainWindow() {
     }
 
     ImGui::SameLine();
+
+    //Clean departure search button
     if (ImGui::Button("X##ClearDep", ImVec2(24, 0))) {
-        depSearchBuf[0] = '\0';   // Empty the buffer
-        filteredDepStops.clear(); // Hide the dropdown list
-        departureStopID = -1;     // Unset the selected stop
+        depSearchBuf[0] = '\0';   //Empty the buffer
+        filteredDepStops.clear(); //Hide the dropdown list
+        departureStopID = -1;     //Unset the selected stop
     }
 
+    //Selection search
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
         for (int stopId : filteredDepStops) {
             //If stopID is invalid, skip it for safety
@@ -191,8 +197,10 @@ void AppUI::drawMainWindow() {
 
     ImGui::SameLine();
 
-    ImGui::BeginChild("RightColumn", ImVec2(0, 180));
     // --- ARRIVAL SEARCH ---
+    //Arrival is the same as departure, just changed variables
+
+    ImGui::BeginChild("RightColumn", ImVec2(0, 180));
     ImGui::PushID("ArrSection");
     ImGui::Text("Arrival:");
     
@@ -227,20 +235,20 @@ void AppUI::drawMainWindow() {
     ImGui::EndChild();
 
     ImGui::Separator();
+
     // ---- TIME SELECTION ------
     ImGui::Text("Departure Time:");
 
-
     ImGui::PushItemWidth(160);
-    // Hour input (0-23)
+    //Hour input (0-23)
     if (ImGui::InputInt("Hour", &departureHour, 1)) {
         if (departureHour > 23) departureHour = 0;
         if (departureHour < 0) departureHour = 23;
     }
 
-    ImGui::SameLine(); // Puts the next item on the same line
+    ImGui::SameLine();
 
-    // Minute input (0-59)
+    //Minute input (0-59)
     if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
         if (departureMinute > 59) departureMinute = 0;
         if (departureMinute < 0) departureMinute = 55;
@@ -270,6 +278,7 @@ void AppUI::drawMainWindow() {
 
     ImGui::PopItemWidth();
 
+    //User cant go back in time behind 6AM (no data before 4AM today)
     if (selectedDateIndex == 0) { //If "Today" is selected, to prevent issues with night busses
         auto now = std::chrono::system_clock::now();
         std::time_t now_c = std::chrono::system_clock::to_time_t(now);
@@ -286,8 +295,6 @@ void AppUI::drawMainWindow() {
     }
 
     ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);
-
-
 
     // -------Find route button, results ---------
 
@@ -308,6 +315,7 @@ void AppUI::drawMainWindow() {
         }
     }
     ImGui::Separator();
+
     // -------- Results --------------
     if (searchCompleted) {
         if (!routeFound) ImGui::TextColored(ImVec4(1, 0, 0, 1), "No route found.");
@@ -337,7 +345,7 @@ void AppUI::drawMainWindow() {
 
                     
                     ImGui::Spacing();
-                    ImGui::Indent(15.0f); // Push it inward so it looks like a connector
+                    ImGui::Indent(15.0f); 
                     ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1.0f), // Grey color
                         "|  Transfer (%d min)", transferTime);
                     ImGui::Unindent(15.0f);
