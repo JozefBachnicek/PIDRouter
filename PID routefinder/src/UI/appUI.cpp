@@ -41,7 +41,7 @@ void AppUI::run() {
     };
 
     io.Fonts->Clear();
-    ImFont* mainFont = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\arial.ttf", 20.0f, NULL, ranges);
+    ImFont* mainFont = nullptr;// io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\arial.ttf", 20.0f, NULL, ranges);
 
     if (mainFont == nullptr) {
         //fallback
@@ -157,8 +157,16 @@ void AppUI::drawMainWindow() {
     ImGui::Text("Departure:");
     
     //InputText returns true only when user types, so it runs only when needed
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 30.0f);
     if (ImGui::InputText("##SearchField", depSearchBuf, sizeof(depSearchBuf))) {
         sm.filterStops(depSearchBuf, filteredDepStops);
+    }
+
+    ImGui::SameLine();
+    if (ImGui::Button("X##ClearDep", ImVec2(24, 0))) {
+        depSearchBuf[0] = '\0';   // Empty the buffer
+        filteredDepStops.clear(); // Hide the dropdown list
+        departureStopID = -1;     // Unset the selected stop
     }
 
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
@@ -170,7 +178,7 @@ void AppUI::drawMainWindow() {
             bool isSelected = (departureStopID == stopId);
             if (ImGui::Selectable(s.commonName.c_str(), isSelected)) {
                 departureStopID = stopId;
-                strncpy_s(depSearchBuf, s.commonName.c_str(), sizeof(depSearchBuf) - 1);
+                snprintf(depSearchBuf, sizeof(depSearchBuf), "%s", s.commonName.c_str());                
                 depSearchBuf[sizeof(depSearchBuf) - 1] = '\0';
                 sm.filterStops(depSearchBuf, filteredDepStops);
             }
@@ -188,8 +196,16 @@ void AppUI::drawMainWindow() {
     ImGui::PushID("ArrSection");
     ImGui::Text("Arrival:");
     
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 30.0f);
     if (ImGui::InputText("##SearchField", arrSearchBuf, sizeof(arrSearchBuf))) {
         sm.filterStops(arrSearchBuf, filteredArrStops);
+    }
+
+    ImGui::SameLine();
+    if (ImGui::Button("X##ClearArr", ImVec2(24, 0))) {
+        arrSearchBuf[0] = '\0';
+        filteredArrStops.clear();
+        arrivalStopID = -1;
     }
 
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
@@ -199,7 +215,7 @@ void AppUI::drawMainWindow() {
             bool isSelected = (arrivalStopID == stopId);
             if (ImGui::Selectable(s.commonName.c_str(), isSelected)) {
                 arrivalStopID = stopId;
-                strncpy_s(arrSearchBuf, s.commonName.c_str(), sizeof(arrSearchBuf) - 1);
+                snprintf(arrSearchBuf, sizeof(arrSearchBuf), "%s", s.commonName.c_str());                
                 arrSearchBuf[sizeof(arrSearchBuf) - 1] = '\0';
                 sm.filterStops(arrSearchBuf, filteredArrStops);
             }
@@ -328,7 +344,7 @@ void AppUI::drawMainWindow() {
                     ImGui::Spacing();
                 }
 
-                ImGui::PushID(leg.tripID + leg.depTime); //Unique ID for ImGui elements
+                ImGui::PushID(static_cast<int>(i));
 
                 //Box for each leg
                 ImGui::BeginChild("LegBox", ImVec2(0, 80), true);
