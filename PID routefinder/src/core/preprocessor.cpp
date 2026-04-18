@@ -332,7 +332,6 @@ bool TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath)
 		calendarGtfsToInternal[newService.serviceGtfsId] = newService.internalServiceID;
 
 		calendarVector.push_back(newService);
-		calendarExceptions.resize(calendarVector.size());
 	}
 	calendarExceptions.resize(calendarVector.size());
 	//Everything is alright 
