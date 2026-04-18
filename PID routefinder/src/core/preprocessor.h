@@ -216,7 +216,19 @@ public:
 	//-------------------Trips------------------------
 	bool loadTrips(const std::filesystem::path& tripsFilePath);
 
-	//Connections
+	const Trip& getTrip(int internalID) const {
+		return tripsVector.at(internalID);
+	}
+
+	const std::vector<Trip>& getTripsVector() const {
+		return tripsVector;
+	}
+
+	int getTripInternalID(const std::string& gtfsID) const {
+		auto it = tripGtfsToInternal.find(gtfsID);
+		return (it != tripGtfsToInternal.end()) ? it->second : -1;
+	}
+	//--------------Connections---------------------
 	int loadConnections(const std::filesystem::path& connectionsFile, StopManager& sm);
 
 	bool loadConnectionsBinary(const std::filesystem::path& binPath);
@@ -224,9 +236,8 @@ public:
 
 	void printConnection(connection con);
 
-	std::vector<Trip> tripsVector;									//trip internal id to trip mapping
-	std::unordered_map<std::string, int> tripGtfsToInternal;		//tripid to gtfs id
-
+	
+	//To be removed
 	std::vector<connection> connectionsVector;
 
 private:
@@ -240,6 +251,13 @@ private:
 
 	//For service internal id, exception vector, eg. Outer index = internalServiceID
 	std::vector<std::vector<serviceException>> calendarExceptions;
+
+	//Trips
+	std::vector<Trip> tripsVector;									//trip internal id to trip mapping
+	std::unordered_map<std::string, int> tripGtfsToInternal;		//tripid to gtfs id
+
+	//Connections
+							//Where all A->B are stored
 };
 
 #endif // !PREPROCESSOR_H

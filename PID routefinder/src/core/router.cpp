@@ -31,8 +31,8 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
 
             //Get the journey Time in minutes
             currLeg.journeyTime = (currLeg.arrTime - currLeg.depTime) / 60;
-            currLeg.routeColor = tm.getRouteVector()[tm.tripsVector[currLeg.tripID].routeId].routeColor;
-            currLeg.headsign = tm.tripsVector[currLeg.tripID].headsign;
+            currLeg.routeColor = tm.getRouteVector()[tm.getTrip(currLeg.tripID).routeId].routeColor;
+            currLeg.headsign = tm.getTrip(currLeg.tripID).headsign;
             //Save the finished leg to our list
             result.push_back(currLeg);
 
@@ -59,8 +59,8 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
     currLeg.journeyTime = (currLeg.arrTime - currLeg.depTime) / 60;
 
     //Final append
-    currLeg.routeColor = tm.getRouteVector()[tm.tripsVector[currLeg.tripID].routeId].routeColor;
-    currLeg.headsign = tm.tripsVector[currLeg.tripID].headsign;
+    currLeg.routeColor = tm.getRouteVector()[tm.getTrip(currLeg.tripID).routeId].routeColor;
+    currLeg.headsign = tm.getTrip(currLeg.tripID).headsign;
     result.push_back(currLeg);
 
     return result;
@@ -88,7 +88,7 @@ JourneyLeg Router::initJourneyLeg(connection conn) {
     currentLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
 
     //General stuff
-    int routeId = tm.tripsVector[conn.tripID].routeId;
+    int routeId = tm.getTrip(conn.tripID).routeId;
     currentLeg.lineName = tm.getRoute(routeId).routeShortName;
 
     currentLeg.stopCount = 0;
@@ -102,7 +102,7 @@ std::vector<bool> Router::generateActiveTrips(int dayOfWeek, int userDate) {
     std::vector<bool> tripsActive(tripCount, false);
 
     for (int tripID = 0; tripID < tripCount; ++tripID) {
-        int serviceID = tm.tripsVector[tripID].serviceId;
+        int serviceID = tm.getTrip(tripID).serviceId;
 
         //Skip if the service id is invalid
         if (serviceID < 0 || serviceID >= tm.getCalendarVectorSize()) continue;

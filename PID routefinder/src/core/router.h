@@ -87,7 +87,7 @@ public:
 	Router(StopManager& sm_, TransitManager& tm_)
 		: connectionsVector(tm_.connectionsVector),
 		  stopCount(static_cast<int>(sm_.getStopsVector().size())),
-		  tripCount(static_cast<int>(tm_.tripsVector.size())),
+		  tripCount(static_cast<int>(tm_.getTripsVector().size())),
 		  stopArTime(), stopArConn(), tripsBoarded(),
 		  sm(sm_), tm(tm_) { }
 

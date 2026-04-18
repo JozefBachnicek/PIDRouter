@@ -394,7 +394,7 @@ bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 	Parser parser;
 
 	//Skip header, if empty, throw error
-	if (!std::getline(tripsStream, line)) return 1;
+	if (!std::getline(tripsStream, line)) return false;
 
 	//There are roughly 86000 trips in the file 
 	tripsVector.reserve(90000);
