@@ -31,8 +31,8 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
 
             //Get the journey Time in minutes
             currLeg.journeyTime = (currLeg.arrTime - currLeg.depTime) / 60;
-            currLeg.routeColor = cm.routeVector[cm.tripsVector[currLeg.tripID].routeId].routeColor;
-            currLeg.headsign = cm.tripsVector[currLeg.tripID].headsign;
+            currLeg.routeColor = tm.getRouteVector()[tm.tripsVector[currLeg.tripID].routeId].routeColor;
+            currLeg.headsign = tm.tripsVector[currLeg.tripID].headsign;
             //Save the finished leg to our list
             result.push_back(currLeg);
 
@@ -59,8 +59,8 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
     currLeg.journeyTime = (currLeg.arrTime - currLeg.depTime) / 60;
 
     //Final append
-    currLeg.routeColor = cm.routeVector[cm.tripsVector[currLeg.tripID].routeId].routeColor;
-    currLeg.headsign = cm.tripsVector[currLeg.tripID].headsign;
+    currLeg.routeColor = tm.getRouteVector()[tm.tripsVector[currLeg.tripID].routeId].routeColor;
+    currLeg.headsign = tm.tripsVector[currLeg.tripID].headsign;
     result.push_back(currLeg);
 
     return result;
@@ -88,8 +88,8 @@ JourneyLeg Router::initJourneyLeg(connection conn) {
     currentLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
 
     //General stuff
-    int routeId = cm.tripsVector[conn.tripID].routeId;
-    currentLeg.lineName = cm.routeVector[routeId].routeShortName;
+    int routeId = tm.tripsVector[conn.tripID].routeId;
+    currentLeg.lineName = tm.getRoute(routeId).routeShortName;
 
     currentLeg.stopCount = 0;
     currentLeg.tripID = conn.tripID;
@@ -102,12 +102,12 @@ std::vector<bool> Router::generateActiveTrips(int dayOfWeek, int userDate) {
     std::vector<bool> tripsActive(tripCount, false);
 
     for (int tripID = 0; tripID < tripCount; ++tripID) {
-        int serviceID = cm.tripsVector[tripID].serviceId;
+        int serviceID = tm.tripsVector[tripID].serviceId;
 
         //Skip if the service id is invalid
-        if (serviceID < 0 || serviceID >= cm.calendarVector.size()) continue;
+        if (serviceID < 0 || serviceID >= tm.calendarVector.size()) continue;
 
-        const auto& calendar = cm.calendarVector[serviceID];
+        const auto& calendar = tm.calendarVector[serviceID];
         bool isRunning = false;
 
         //Check basic calendar rules
@@ -118,8 +118,8 @@ std::vector<bool> Router::generateActiveTrips(int dayOfWeek, int userDate) {
         }
 
         //For the service exception, check exceptions for each calendar entry
-        if (serviceID < cm.calendarExceptions.size()) {
-            for (const auto& exc : cm.calendarExceptions[serviceID]) {
+        if (serviceID < tm.calendarExceptions.size()) {
+            for (const auto& exc : tm.calendarExceptions[serviceID]) {
                 if (exc.exceptionDate == userDate) {
                     if (exc.exceptionType == 1) isRunning = true;  //Added
                     if (exc.exceptionType == 2) isRunning = false; //Removed
@@ -171,7 +171,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     //The final result will be here
     std::vector<connection> resultJourney;
 
-    auto& conns = cm.connectionsVector; 
+    auto& conns = tm.connectionsVector; 
     int connCount = static_cast<int>(conns.size());
 
     //Early return if dep/arr stops are invalid

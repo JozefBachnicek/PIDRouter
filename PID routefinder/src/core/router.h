@@ -70,8 +70,9 @@ private:
 
 	int transfercount = 0; // Initialize to 0 or another sensible default
 	
-	StopManager sm;
-	ConnectionManager cm;
+	// Keep manager references to avoid accidental copies and data divergence
+	StopManager& sm;
+	TransitManager& tm;
 
 	std::vector<connection> connectionScan(const JourneyQuerry & querry);
 
@@ -83,15 +84,14 @@ private:
 
 public:	
 	// Updated constructor to match usage in main.cpp
-	Router(StopManager& sm_, ConnectionManager& cm_)
-		: connectionsVector(cm_.connectionsVector), stopCount(sm_.getStopsVector().size()), tripCount(cm_.tripsVector.size()), sm(sm_), cm(cm_) { }
+	Router(StopManager& sm_, TransitManager& tm_)
+		: connectionsVector(tm_.connectionsVector),
+		  stopCount(static_cast<int>(sm_.getStopsVector().size())),
+		  tripCount(static_cast<int>(tm_.tripsVector.size())),
+		  stopArTime(), stopArConn(), tripsBoarded(),
+		  sm(sm_), tm(tm_) { }
 
 	std::vector<JourneyLeg> routerQuerry(const JourneyQuerry & querry);
-
-	
-
-	
-
 
 };
 

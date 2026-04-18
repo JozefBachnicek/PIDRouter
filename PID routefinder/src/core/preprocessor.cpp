@@ -168,7 +168,6 @@ bool StopManager::isValidInternalID(int id) const {
 	return id >= 0 && id < static_cast<int>(stopsVector.size());
 }
 
-
 int StopManager::getInternalID(const std::string& gtfsID) {
 
 	auto it = gtfsToInternal.find(gtfsID);
@@ -208,13 +207,13 @@ void StopManager::filterStops(std::string_view buffer, std::vector<int>& targetL
 	}
 }
 
-int ConnectionManager::loadRoutes(const std::filesystem::path& routeFilePath) {
+bool TransitManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 	std::ifstream routeStream(routeFilePath);
 
 	//Check if file opened successfully
 	if (!routeStream.is_open()) {
 		std::cout << "Error: Could not open routes.txt at " << routeFilePath << std::endl;
-		return 1;
+		return false;
 	}
 
 	std::string line;
@@ -222,7 +221,7 @@ int ConnectionManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 
 	//Empty read header line, if file is empty, return error
 	if (!std::getline(routeStream, line)) {
-		return 1;
+		return false;
 	}
 
 	//Each line is a separate route
@@ -261,10 +260,20 @@ int ConnectionManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 		routeVector.push_back(newRoute);
 	}
 	//Everything is alright 
-	return 0;
+	return true;
 }
 
-int ConnectionManager::loadCalendar(const std::filesystem::path& calendarFilePath) {
+int TransitManager::getRouteInternalID(const std::string& gtfsID) const {
+	auto it = routegtfsToInternal.find(gtfsID);
+
+	if (it != routegtfsToInternal.end()) {
+		return it->second;
+	}
+
+	return -1; // Route not found
+}
+
+int TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath) {
 	std::ifstream calendarStream(calendarFilePath);
 
 	//Check if file opened successfully
@@ -330,7 +339,7 @@ int ConnectionManager::loadCalendar(const std::filesystem::path& calendarFilePat
 	return 0;
 }
 
-int ConnectionManager::loadCalendarDates(const std::filesystem::path& calendarDatesPath) {
+int TransitManager::loadCalendarDates(const std::filesystem::path& calendarDatesPath) {
 	std::ifstream datesStream(calendarDatesPath);
 
 	if (!datesStream.is_open()) {
@@ -378,7 +387,7 @@ int ConnectionManager::loadCalendarDates(const std::filesystem::path& calendarDa
 	return 0;
 }
 
-bool ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
+bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 	std::ifstream tripsStream(tripsFilePath);
 
 	if (!tripsStream.is_open()) {
@@ -410,19 +419,24 @@ bool ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 		//block_id, shape_id, wheelchair_accessible, bikes_allowed, exceptional, sub_agency_id, headsign_icons
 		
 		Trip newTrip;
-		tempRouteId = data[0];
-		tempServiceId = data[1];
+		
 		//data[0] is gtfs routeId, save only the integer (we already loaded routes)
-		auto routeIt = routegtfsToInternal.find(tempRouteId);
+		tempRouteId = data[0];
+		int intRouteId = getRouteInternalID(tempRouteId);
+
+		// If the route doesn't exist, skip the trip
+		if (intRouteId == -1) continue;
+
+		newTrip.routeId = intRouteId;
+
+		tempServiceId = data[1];
 		//data[1] is service id, matching the trip to a service (and therefore when it runs)
 		auto serviceIt = calendarGtfsToInternal.find(tempServiceId);
 
 		//If any of those are missing, skip it as it is an invalid trip
-		if (routeIt == routegtfsToInternal.end() || serviceIt == calendarGtfsToInternal.end()) {
+		if (serviceIt == calendarGtfsToInternal.end()) {
 			continue;
 		}
-
-		if (routeIt != routegtfsToInternal.end()) newTrip.routeId = routeIt->second;
 		if (serviceIt != calendarGtfsToInternal.end()) newTrip.serviceId = serviceIt->second;
 
 		//data[2] is gtfs id of the given trip
@@ -443,7 +457,7 @@ bool ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 }
 	
 
-void ConnectionManager::printConnection(connection con) {
+void TransitManager::printConnection(connection con) {
 	std::cout << "Dep. ID " << con.departureStopID
 		<< "Arr. ID " << con.arrivalStopID
 		<< "Dep. Time " << con.departureTime
@@ -451,7 +465,7 @@ void ConnectionManager::printConnection(connection con) {
 
 }
 
-int ConnectionManager::loadConnections(const std::filesystem::path & connectionsFile, StopManager& sm) {
+int TransitManager::loadConnections(const std::filesystem::path & connectionsFile, StopManager& sm) {
 		
 	std::ifstream connStream(connectionsFile);
 
@@ -549,7 +563,7 @@ int ConnectionManager::loadConnections(const std::filesystem::path & connections
 	return 0;
 }
 
-bool ConnectionManager::saveConnectionsBinary(const std::filesystem::path& binPath) const {
+bool TransitManager::saveConnectionsBinary(const std::filesystem::path& binPath) const {
 
     // Use std::ios::trunc to ensure we overwrite any old data
     std::ofstream out(binPath, std::ios::binary | std::ios::trunc);
@@ -567,7 +581,7 @@ bool ConnectionManager::saveConnectionsBinary(const std::filesystem::path& binPa
 	return true;
 }
 
-bool ConnectionManager::loadConnectionsBinary(const std::filesystem::path& binPath) {
+bool TransitManager::loadConnectionsBinary(const std::filesystem::path& binPath) {
 	constexpr size_t MAX_SAFE_CONNECTIONS = 10000000; //Prague has ~1.6m, so 10m is surely too much
     constexpr size_t MIN_SAFE_CONNECTIONS = 100000; //Prague has ~1.6m, so 100000 is too little
 

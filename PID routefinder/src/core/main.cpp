@@ -53,20 +53,17 @@ int main() {
     //Generate the stopmanager - that is done always
     StopManager stopManager;
 
-    //loadStopState is an int that is 0 for success, 1 for fail for now (int for future considerations)
-    int loadStopsState = stopManager.loadStops(fm.getStopFile());
-
-    if (loadStopsState == 1) {
+    if (!stopManager.loadStops(fm.getStopFile())) {
         //Loading stops failed for whatever reason, throw error
         std::cerr << "Error during stop loading" << std::endl;
         return 1;        
     }
     std::cout << "Stops successfully loaded" << std::endl;
 
-    ConnectionManager cm;
+    TransitManager cm;
 
     //Load Routes
-    if (cm.loadRoutes(fm.getRoutesFile())) {
+    if (!cm.loadRoutes(fm.getRoutesFile())) {
         std::cerr << "Error during routes loading" << std::endl;
         return 1;
     }
