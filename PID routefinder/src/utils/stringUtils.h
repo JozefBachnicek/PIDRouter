@@ -22,7 +22,7 @@ public:
     //Takes a string, returns a UTF8 lowercase string (using translation table)
     static std::string normalizeString(const std::string& input) {
         std::string result;
-        bool inQuotes = false;
+
 
         for (size_t i = 0; i < input.length(); ++i) {
             char c = input[i];

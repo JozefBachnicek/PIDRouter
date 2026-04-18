@@ -40,13 +40,6 @@ public:
     }
 
 private:
-    //Primitive quotes remover (only handles first and last char quotes)
-    static std::string_view trimQuotes(std::string_view field) {
-        if (field.size() >= 2 && field.front() == '"' && field.back() == '"') {
-            return field.substr(1, field.size() - 2);
-        }
-        return field;
-    }
 
     //Removes lead/trail whitespaces and quotes
     static std::string_view trimView(std::string_view field) {
