@@ -163,8 +163,10 @@ void AppUI::drawMainWindow() {
 
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
         for (int stopId : filteredDepStops) {
-            if (stopId < 0 || stopId >= static_cast<int>(sm.stopsVector.size())) continue;
-            const stop& s = sm.stopsVector[stopId];
+            //If stopID is invalid, skip it for safety
+            if (stopId < 0 || stopId >= static_cast<int>(sm.getStopsVector().size())) continue;
+            
+            const stop& s = sm.getStop(stopId);
             bool isSelected = (departureStopID == stopId);
             if (ImGui::Selectable(s.commonName.c_str(), isSelected)) {
                 departureStopID = stopId;
@@ -192,8 +194,8 @@ void AppUI::drawMainWindow() {
 
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
         for (int stopId : filteredArrStops) {
-            if (stopId < 0 || stopId >= static_cast<int>(sm.stopsVector.size())) continue;
-            const stop& s = sm.stopsVector[stopId];
+            if (stopId < 0 || stopId >= static_cast<int>(sm.getStopsVector().size())) continue;
+            const stop& s = sm.getStop(stopId);
             bool isSelected = (arrivalStopID == stopId);
             if (ImGui::Selectable(s.commonName.c_str(), isSelected)) {
                 arrivalStopID = stopId;
