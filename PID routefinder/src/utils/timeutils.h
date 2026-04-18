@@ -7,7 +7,7 @@
 
 /* Changes GTFS time (string HH:MM:SS) into seconds. 
 Expected input format: "HH:MM:SS" (potentially with quotes)*/
-inline int GTFSTimeToSecFast(const std::string& s) {
+inline int GTFSTimeToSecFast(const std::string_view s) {
     const char* ptr = s.data();
 
     //Skip quotes if present

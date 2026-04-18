@@ -1,5 +1,7 @@
 ﻿#include "preprocessor.h"
 
+#include <algorithm>
+
 bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 
 	std::ifstream stopStream(stopFile);
@@ -217,8 +219,6 @@ bool TransitManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 	}
 
 	std::string line;
-	Parser parser;
-
 	//Empty read header line, if file is empty, return error
 	if (!std::getline(routeStream, line)) {
 		return false;
@@ -228,7 +228,7 @@ bool TransitManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 	while (getline(routeStream, line)) {
 		if (line.empty()) continue; //Empty line is skipped
 
-		auto data = parser.parseCsvLine(line);
+		auto data = Parser::parseCsvLine(line);
 		if (data.empty()) continue;
 		if (data.size() < 11) continue; //Invalid line
 
@@ -283,7 +283,6 @@ bool TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath)
 	}
 
 	std::string line;
-	Parser parser;
 
 	//Empty read header line, if file is empty, return error
 	if (!std::getline(calendarStream, line)) {
@@ -294,7 +293,7 @@ bool TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath)
 	while (getline(calendarStream, line)) {
 		if (line.empty()) continue; //Empty line is skipped
 
-		auto data = parser.parseCsvLine(line);
+		auto data = Parser::parseCsvLine(line);
 		if (data.empty()) continue;
 		if (data.size() < 10) continue; //Invalid line
 
@@ -391,7 +390,6 @@ bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 	}
 
 	std::string line;
-	Parser parser;
 
 	//Skip header, if empty, throw error
 	if (!std::getline(tripsStream, line)) return false;
@@ -406,7 +404,7 @@ bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 	while (std::getline(tripsStream, line)) {
 		if (line.empty()) continue;
 
-		auto data = parser.parseCsvLine(line);
+		auto data = Parser::parseCsvLine(line);
 		if (data.size() < 10) continue;
 
 		//File structure
@@ -465,8 +463,7 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 	}
 
 	std::string line;
-	Parser parser;
-	StringUtils stringutils;
+
 
 	int currentTripInternalId = -1;
 	int lastStopInternal = -1;
@@ -488,7 +485,7 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 
 		//File structure
 		//trip_id, arrival_time, departure_time, stop_id, stop_sequence, stop_headsign, pickup_type, drop_off_type, shape_dist_traveled, trip_operation_type, bikes_allowed, stop_icons, headsign_icons
-		auto data = parser.parseCsvLine(line);
+		auto data = Parser::parseCsvLine(line);
 		if (data.size() < 8) continue;
 
 		//data[0] has the string gtfsID
@@ -507,10 +504,8 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 		}
 
 		//Data[1] and data[2] are arrival and departure times to the stop
-		tempArrTime = data[1];
-		tempDepTime = data[2];
-		int arrTime = GTFSTimeToSecFast(tempArrTime);
-		int depTime = GTFSTimeToSecFast(tempDepTime);
+		int arrTime = GTFSTimeToSecFast(data[1]);
+		int depTime = GTFSTimeToSecFast(data[2]);
 
 		//data[3] is the gtfs stop index
 		searchStopId = data[3];
