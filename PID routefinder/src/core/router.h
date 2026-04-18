@@ -64,11 +64,6 @@ private:
     std::vector<int> stopArTime;
     //Vector saving the connection that brought us to the platform
     std::vector<int> stopArConn;
-
-	//Stores both if we boarded a trip, and how many transfers were needed
-	std::vector<int> tripsBoarded;
-
-	int transfercount = 0; // Initialize to 0 or another sensible default
 	
 	// Keep manager references to avoid accidental copies and data divergence
 	StopManager& sm;
