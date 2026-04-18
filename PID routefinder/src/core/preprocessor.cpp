@@ -17,7 +17,8 @@ bool StopManager::isValidInternalID(int id) const {
 	return id >= 0 && id < static_cast<int>(stopsVector.size());
 }
 
-int StopManager::getInternalID(std::string gtfsID) {
+
+int StopManager::getInternalID(std::string & gtfsID) {
 	
 	auto it = gtfsToInternal.find(gtfsID);
 
@@ -27,10 +28,10 @@ int StopManager::getInternalID(std::string gtfsID) {
 
 	//No internal found, nothing to do
 	std::cout << gtfsID << " wasnt found" << std::endl;
-	return -2;
+	return -1;
 }
 
-int StopManager::loadStops(const std::filesystem::path & stopFile) {
+bool StopManager::loadStops(const std::filesystem::path & stopFile) {
 	
 	std::ifstream stopStream(stopFile);
 
@@ -39,7 +40,6 @@ int StopManager::loadStops(const std::filesystem::path & stopFile) {
 		std::cout << "Error: Could not open stops.txt at " << stopFile << std::endl;
 		return 1;
 	}
-
 
 	std::string line;
 	

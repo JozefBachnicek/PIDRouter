@@ -103,30 +103,57 @@ struct route {
 class StopManager {
 
 public:
+	/// <summary>
+	/// Loads stops into the manager from stops.txt file, which is in GTFS (prague) format.
+	/// </summary>
+	/// <param name="stopFile">Filepath to where stops.txt is located.</param>
+	/// <returns>true if successful, false otherwise</returns>
+	bool loadStops(const std::filesystem::path & stopFile);
+	
+	/// <summary>
+	/// Finds internal id for given GTFS name string
+	/// </summary>
+	/// <param name="gtfsID"> - reference to a string with GTFSname</param>
+	/// <returns>internalG id for the given stop, -1 if not found</returns>
+	int getInternalID(std::string & gtfsID);
 
-	int loadStops(const std::filesystem::path & stopFile);
-
-	int getInternalID(std::string gtfsID);
-
-
+	//Old debug print for printing stops at console
 	void printStop(const stop & s);
 
+	/// <summary>
+	/// Checks if internalID is valid.
+	/// </summary>
+	/// <param name="id">int id we are testing</param>
+	/// <returns>returns true if valid, false otherwise</returns>
 	bool isValidInternalID(int id) const;
 
 	// Filter stops by a user search string. Puts matching internalIDs into targetList.
 	// Keeps at most 20 results and deduplicates by commonName.
 	// This returns internal IDs to avoid dangling pointers if stopsVector is modified.
 	void filterStops(std::string_view buffer, std::vector<int>& targetList) const;
-
-
-	std::vector<stop> stopsVector;
-	std::map<int, int> nodeIdToInternalId;
-	std::unordered_map<std::string, int> gtfsToInternal;
-
-	std::vector<std::vector<int>> nodeToPlatforms;
-
-private:
 	
+	//------Getters ------
+
+	//Requires valid internal ID, otherwise exception is thrown.
+	const stop& getStop(int internalID) const {
+		return stopsVector.at(internalID);
+	}
+
+	//give accesss to stopsvector publically to read
+	const std::vector<stop>& getAllStops() const {
+		return stopsVector;
+	}
+
+	//give access to platform mapping
+	const std::vector<std::vector<int>>& getNodeToPlatforms() const {
+		return nodeToPlatforms;
+	}
+private:
+	std::vector<stop> stopsVector; //internalID to stop mapping
+	std::unordered_map<std::string, int> gtfsToInternal; //GTFS name to internalID mapping
+
+	//InternalID to vector of all the nodes
+	std::vector<std::vector<int>> nodeToPlatforms;
 };
 
 class ConnectionManager {
