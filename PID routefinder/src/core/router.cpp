@@ -155,8 +155,11 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
 
     //Upper bound for transfer count (either user or our limit)
     int maxTransferCount = (userTransferCount < TRANSFER_DEFAULT) ? (userTransferCount) : (TRANSFER_DEFAULT);
-    //All transfer counts + 1 (0 transfers)
-    int stopOptions = maxTransferCount + 1;
+    
+    int maxLegs = maxTransferCount + 1; //Legs - vehicles used in the journey
+    
+    //All transfer counts + 1 (0 transfers) - 0 transfers, eg. starting point is possible
+    int stopOptions = maxLegs + 1;
 
     //Reset and prepare vectors for this specific search
     stopArTime.assign(stopCount * stopOptions, INF);
@@ -274,7 +277,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
             int currTripTransferCount = *tripsBoardedRef;
 
             //Default value, if trip wasnt boarded is INF, so if it is larger, we didnt reach the connection
-            if (currTripTransferCount <= maxTransferCount) {
+            if (currTripTransferCount <= maxLegs) {
                 //We can board the connection with no change to transf. count
 
                 //Can we reach the arrival platform sooner than before? (eg. does it makes sense to board this)
@@ -296,7 +299,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
             //We check every transfer count we can be in
             int depNode = sm.getStop(conn.departureStopID).nodeID; //Node id of the conn departure platform
             //Check all transfer counts
-            for (int tCount = 0; tCount < maxTransferCount; tCount++) {
+            for (int tCount = 0; tCount < maxLegs; tCount++) {
                 
                 int newTransferCount = tCount + 1;
                 bool canBoard = false;
@@ -342,7 +345,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
         int bestPlatform = -1;
         //Check every platform at the destination
         for (int platformID : sm.getNodeToPlatforms()[endNode]) {
-            for (int tCount = 0; tCount <= maxTransferCount; tCount++) {
+            for (int tCount = 0; tCount <= maxLegs; tCount++) {
 
                 int arrivalTime = stopArTime[platformID * stopOptions + tCount];
 
