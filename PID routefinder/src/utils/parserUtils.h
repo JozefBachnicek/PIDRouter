@@ -13,7 +13,7 @@ class Parser {
 public:
 	
     //Parse the csv line into a vector of stringviews
-    //input (line) hat to outlive the stringviews!
+    //The input (line) has to outlive the stringviews!!!
     //Used to avoid at least some string copying.
     std::vector<std::string_view> parseCsvLine(const std::string& line) {
         
@@ -43,6 +43,7 @@ public:
     }
 
 private:
+    //Primitive quotes remover (only handles first and last char quotes)
     std::string_view trimQuotes(std::string_view field) {
         if (field.size() >= 2 && field.front() == '"' && field.back() == '"') {
             return field.substr(1, field.size() - 2);
@@ -53,6 +54,7 @@ private:
 
 class StringUtils {
 public:
+    //Translation table of all non UTF8 characters into UF8 characters
     inline static const std::unordered_map<std::string, std::string> translationTable = {
     {"\xC3\x81","a"}, {"\xC3\xA1","a"}, {"\xC4\x8C","c"}, {"\xC4\x8D","c"},
     {"\xC4\x8E","d"}, {"\xC4\x8F","d"}, {"\xC3\x89","e"}, {"\xC3\xA9","e"},
@@ -67,8 +69,7 @@ public:
     {"\xC3\x9C","u"}, {"\xC3\xBC","u"}, {"\xC3\x9F","ss"}
     };
 
-    
-
+    //Takes a string, returns a UTF8 lowercase string (using translation table)
     static std::string normalizeString(const std::string& input) {
         std::string result;
         bool inQuotes = false;
@@ -76,11 +77,6 @@ public:
         for (size_t i = 0; i < input.length(); ++i) {
             char c = input[i];
             unsigned char uc = static_cast<unsigned char>(c);
-
-            //Remove weird characters
-            if (c == '"') { inQuotes = !inQuotes; continue; }
-            if (c == ',' && !inQuotes) break;
-            if (c == '\n' || c == '\r') break;
 
             //Standard ASCII (0-127)
             if (uc < 128) {
