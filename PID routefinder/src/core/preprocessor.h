@@ -139,12 +139,12 @@ public:
 		return stopsVector.at(internalID);
 	}
 
-	//give accesss to stopsvector publically to read
-	const std::vector<stop>& getAllStops() const {
+	//Gives reference to stopsvector of manager publicly for read
+	const std::vector<stop>& getStopsVector() const {
 		return stopsVector;
 	}
 
-	//give access to platform mapping
+	//Gives reference for platform mapping
 	const std::vector<std::vector<int>>& getNodeToPlatforms() const {
 		return nodeToPlatforms;
 	}
