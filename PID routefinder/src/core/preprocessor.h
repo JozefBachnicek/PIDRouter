@@ -186,7 +186,19 @@ public:
 	int getRouteInternalID(const std::string& gtfsID) const;
 
 	//--------------Calendar, services...-----------
+	
+	/// <summary>
+	/// Load services from calendar.txt in GTFS format
+	/// </summary>
+	/// <param name="calendarFilePath">Filepath to calendar.txt file</param>
+	/// <returns>True if successful, false otherwise</returns>
 	bool loadCalendar(const std::filesystem::path & calendarFilePath);
+	
+	/// <summary>
+	/// Load all the exceptions to services from calendar_dates.txt in GTFS format
+	/// </summary>
+	/// <param name="calendarDateFilePath">Filepath to calendar_dates.txt file</param>
+	/// <returns>True if successful, false otherwise</returns>
 	bool loadCalendarDates(const std::filesystem::path& calendarDateFilePath);
 
 	//gets a service schedule from its internal id
@@ -197,7 +209,7 @@ public:
 	const int getCalendarVectorSize() {return calendarVector.size();}
 	const int getCalendarExceptionsSize() { return calendarExceptions.size(); }
 
-	//Get all exceptions for a specific service id
+	//Get all calendar exceptions for a specific service id
 	const std::vector<serviceException>& getExceptionsForService(int internalID) const {
 		return calendarExceptions.at(internalID);
 	}
@@ -216,19 +228,30 @@ public:
 	//-------------------Trips------------------------
 	bool loadTrips(const std::filesystem::path& tripsFilePath);
 
+	//Gets a trip object
 	const Trip& getTrip(int internalID) const {
 		return tripsVector.at(internalID);
 	}
 
+	//Gets the whole vector
 	const std::vector<Trip>& getTripsVector() const {
 		return tripsVector;
 	}
 
+	//Gets the internal ID from a given name
 	int getTripInternalID(const std::string& gtfsID) const {
 		auto it = tripGtfsToInternal.find(gtfsID);
 		return (it != tripGtfsToInternal.end()) ? it->second : -1;
 	}
 	//--------------Connections---------------------
+	
+	/// <summary>
+	/// From stoptimes.txt file in GTFS format creates a vector of connections.
+	/// Connection is one possibility of travelling from A to B.
+	/// </summary>
+	/// <param name="connectionsFile">stop_times.txt location</param>
+	/// <param name="sm">Stopmanager reference</param>
+	/// <returns>True if succeessful, false otherwise</returns>
 	bool loadConnections(const std::filesystem::path& connectionsFile, StopManager& sm);
 
 	const connection& getConnection(int internalID) const {
@@ -239,9 +262,21 @@ public:
 		return connectionsVector;
 	}
 
+	/// <summary>
+	/// Load the object's connections from a binary file at the specified path.
+	/// </summary>
+	/// <param name="binPath">The filesystem path to the output binary file where connections will be read.</param>
+	/// <returns>true if the connections were successfully read from the file; false on failure (e.g. path invalid or read error).</returns>
 	bool loadConnectionsBinary(const std::filesystem::path& binPath);
+	
+	/// <summary>
+	/// Saves the object's connections to a binary file at the specified path.
+	/// </summary>
+	/// <param name="binPath">The filesystem path to the output binary file where connections will be written.</param>
+	/// <returns>true if the connections were successfully written to the file; false on failure (e.g. path invalid or write error).</returns>
 	bool saveConnectionsBinary(const std::filesystem::path& binPath) const;
 
+	//Old debug print
 	void printConnection(connection con);
 
 
