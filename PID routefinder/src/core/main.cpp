@@ -70,14 +70,14 @@ int main() {
     std::cout << "Roads successfully loaded" << std::endl;
 
     //Load calendar
-    if (cm.loadCalendar(fm.getCalendarFile())) {
+    if (!cm.loadCalendar(fm.getCalendarFile())) {
         std::cerr << "Error during calendar loading" << std::endl;
         return 1;
     }
     std::cout << "Calendar successfully loaded" << std::endl;
 
     //Load calendar dates (containing all the exceptions)
-    if (cm.loadCalendarDates(fm.getCalendarDatesFile())) {
+    if (!cm.loadCalendarDates(fm.getCalendarDatesFile())) {
         std::cerr << "Error during calendar dates (exceptions) loading" << std::endl;
         return 1;
     }

@@ -273,13 +273,13 @@ int TransitManager::getRouteInternalID(const std::string& gtfsID) const {
 	return -1; // Route not found
 }
 
-int TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath) {
+bool TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath) {
 	std::ifstream calendarStream(calendarFilePath);
 
 	//Check if file opened successfully
 	if (!calendarStream.is_open()) {
 		std::cout << "Error: Could not open calendar.txt at " << calendarFilePath << std::endl;
-		return 1;
+		return false;
 	}
 
 	std::string line;
@@ -287,7 +287,7 @@ int TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath) 
 
 	//Empty read header line, if file is empty, return error
 	if (!std::getline(calendarStream, line)) {
-		return 1;
+		return false;
 	}
 
 	//Each line is a separate route
@@ -316,7 +316,7 @@ int TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath) 
 			if (!data[8].empty()) newService.startDate = std::stoi(std::string(data[8]));
 		}
 		catch (...) {
-			return 1;
+			return false;
 		}
 
 		//Data[9] - date til
@@ -324,7 +324,7 @@ int TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath) 
 			if (!data[9].empty()) newService.endDate = std::stoi(std::string(data[9]));
 		}
 		catch (...) {
-			return 1;
+			return false;
 		}
 
 		//Append it to the rest of routes
@@ -336,22 +336,22 @@ int TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath) 
 	}
 	calendarExceptions.resize(calendarVector.size());
 	//Everything is alright 
-	return 0;
+	return true;
 }
 
-int TransitManager::loadCalendarDates(const std::filesystem::path& calendarDatesPath) {
+bool TransitManager::loadCalendarDates(const std::filesystem::path& calendarDatesPath) {
 	std::ifstream datesStream(calendarDatesPath);
 
 	if (!datesStream.is_open()) {
 		std::cout << "Error: Could not open calendar_dates.txt at " << calendarDatesPath << std::endl;
-		return 1;
+		return false;
 	}
 
 	std::string line;
 	Parser parser;
 
 	//Skip header, if empty, throw error
-	if (!std::getline(datesStream, line)) return 1;
+	if (!std::getline(datesStream, line)) return false;
 
 	while (std::getline(datesStream, line)) {
 		if (line.empty()) continue;
@@ -384,7 +384,7 @@ int TransitManager::loadCalendarDates(const std::filesystem::path& calendarDates
 		calendarExceptions[internalServiceID].push_back(newException);
 	}
 
-	return 0;
+	return true;
 }
 
 bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {

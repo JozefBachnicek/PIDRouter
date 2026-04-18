@@ -105,9 +105,9 @@ std::vector<bool> Router::generateActiveTrips(int dayOfWeek, int userDate) {
         int serviceID = tm.tripsVector[tripID].serviceId;
 
         //Skip if the service id is invalid
-        if (serviceID < 0 || serviceID >= tm.calendarVector.size()) continue;
+        if (serviceID < 0 || serviceID >= tm.getCalendarVectorSize()) continue;
 
-        const auto& calendar = tm.calendarVector[serviceID];
+        const auto& calendar = tm.getService(serviceID);
         bool isRunning = false;
 
         //Check basic calendar rules
@@ -118,8 +118,8 @@ std::vector<bool> Router::generateActiveTrips(int dayOfWeek, int userDate) {
         }
 
         //For the service exception, check exceptions for each calendar entry
-        if (serviceID < tm.calendarExceptions.size()) {
-            for (const auto& exc : tm.calendarExceptions[serviceID]) {
+        if (serviceID < tm.getCalendarExceptionsSize()) {
+            for (const auto& exc : tm.getExceptionsForService(serviceID)) {
                 if (exc.exceptionDate == userDate) {
                     if (exc.exceptionType == 1) isRunning = true;  //Added
                     if (exc.exceptionType == 2) isRunning = false; //Removed

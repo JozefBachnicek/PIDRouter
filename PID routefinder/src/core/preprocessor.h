@@ -159,7 +159,7 @@ private:
 
 class TransitManager {
 public:
-	//Routes
+	//--------------Routes----------
 	
 	/// <summary>
 	/// Loades routes into the internal manager from routes.txt GTFS file
@@ -182,14 +182,38 @@ public:
 		return routeVector;
 	}
 
-	// Finds the internal ID for a given GTFS route string
+	//Gets route internal id from gtfs string
 	int getRouteInternalID(const std::string& gtfsID) const;
 
-	//Calendar, services...
-	int loadCalendar(const std::filesystem::path & calendarFilePath);
-	int loadCalendarDates(const std::filesystem::path& calendarDateFilePath);
+	//--------------Calendar, services...-----------
+	bool loadCalendar(const std::filesystem::path & calendarFilePath);
+	bool loadCalendarDates(const std::filesystem::path& calendarDateFilePath);
 
-	//Trips
+	//gets a service schedule from its internal id
+	const serviceCalendar& getService(int internalID) const {
+		return calendarVector.at(internalID);
+	}
+
+	const int getCalendarVectorSize() {return calendarVector.size();}
+	const int getCalendarExceptionsSize() { return calendarExceptions.size(); }
+
+	//Get all exceptions for a specific service id
+	const std::vector<serviceException>& getExceptionsForService(int internalID) const {
+		return calendarExceptions.at(internalID);
+	}
+
+	//Finds the internal ID for a given GTFS service string
+	int getServiceInternalID(const std::string& gtfsID) const {
+		auto it = calendarGtfsToInternal.find(gtfsID);
+
+		if (it != calendarGtfsToInternal.end()) {
+			return it->second;
+		}
+
+		return -1; // Service not found
+	}
+
+	//-------------------Trips------------------------
 	bool loadTrips(const std::filesystem::path& tripsFilePath);
 
 	//Connections
@@ -200,22 +224,22 @@ public:
 
 	void printConnection(connection con);
 
-	std::vector<serviceCalendar> calendarVector;					//Service internal id to calendar entry mapping
-	std::unordered_map<std::string, int> calendarGtfsToInternal;	//service gtfs name to internal mapping
-	
-	//For service internal id, exception vector, eg. Outer index = internalServiceID
-	std::vector<std::vector<serviceException>> calendarExceptions;
-
 	std::vector<Trip> tripsVector;									//trip internal id to trip mapping
 	std::unordered_map<std::string, int> tripGtfsToInternal;		//tripid to gtfs id
 
 	std::vector<connection> connectionsVector;
 
 private:
+	//Route
 	std::vector<route> routeVector;									//Routeinternal to route mapping
 	std::unordered_map<std::string, int> routegtfsToInternal;		//RouteGTFS to internal mapping
 
+	//Services/Calendar
+	std::vector<serviceCalendar> calendarVector;					//Service internal id to calendar entry mapping
+	std::unordered_map<std::string, int> calendarGtfsToInternal;	//service gtfs name to internal mapping
 
+	//For service internal id, exception vector, eg. Outer index = internalServiceID
+	std::vector<std::vector<serviceException>> calendarExceptions;
 };
 
 #endif // !PREPROCESSOR_H
