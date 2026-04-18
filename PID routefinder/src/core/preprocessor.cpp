@@ -477,8 +477,7 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 	
 	std::string searchTripId;
 	std::string searchStopId;
-	std::string tempArrTime;
-	std::string tempDepTime;
+
 	//Loading line by line, connection is between two lines itself (skipping technical points)
 	while (std::getline(connStream, line)) {
 		if (line.empty()) continue;
