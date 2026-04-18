@@ -109,7 +109,7 @@ int StopManager::loadStops(const std::filesystem::path & stopFile) {
 		try {
 			if (!data[6].empty()) newStop.locationType = std::stoi(std::string(data[6]));
 		}
-		catch (...) {newStop.locationType = 0; }
+		catch (...) {newStop.locationType = 0; } //Technical points are empty here, we need them at connections
 		
 		if (newStop.locationType != 0) {
 			/*Parent station - parent logic to be implemented if needed
@@ -152,7 +152,10 @@ int StopManager::loadStops(const std::filesystem::path & stopFile) {
 		}
 
 		//data[13] is zone type, from prague gtfs spec, if 0, not for passengers		
-		newStop.isPassenger = (data[13] != "0" && data[13] != "");
+		
+		std::string passengerFlag(data[13]);
+		stringUtils.trim(passengerFlag);
+		newStop.isPassenger = (passengerFlag != "0" && passengerFlag != "");
 		
 		
 		//New stop has to be created
@@ -161,6 +164,7 @@ int StopManager::loadStops(const std::filesystem::path & stopFile) {
 		gtfsToInternal[gtfsId] = newStop.internalID;
 		
 		stopsVector.push_back(newStop);
+
 		if (newStop.nodeID >= 0) {
 			if (newStop.nodeID >= nodeToPlatforms.size()) {
 				nodeToPlatforms.resize(newStop.nodeID + 1);
@@ -542,7 +546,7 @@ void StopManager::filterStops(std::string_view buffer, std::vector<int>& targetL
 
     for (const auto& s : stopsVector) {
 		//Skip if location type isnt for passengers of is unnamed
-        if (s.locationType != 0 || s.commonName.empty()) continue;
+        if (s.commonName.empty() || !s.isPassenger) continue;
 
         const std::string& normStop = s.normalizedName;
         if (normStop.find(normSearch) != std::string::npos) {
