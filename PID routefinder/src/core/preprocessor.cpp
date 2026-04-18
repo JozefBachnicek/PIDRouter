@@ -363,12 +363,8 @@ bool TransitManager::loadCalendarDates(const std::filesystem::path& calendarDate
 		std::string serviceGtfsId(data[0]);
 
 		//Find internalService ID
-		auto it = calendarGtfsToInternal.find(serviceGtfsId);
-		if (it == calendarGtfsToInternal.end()) {
-			continue; //Exception for a service we don't have, ignore
-		}
-
-		int internalServiceID = it->second;
+		int internalServiceID = getServiceInternalID(serviceGtfsId);
+        if (internalServiceID == -1) continue;
 
 		// Create the exception
 		serviceException newException;
@@ -422,22 +418,17 @@ bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 		
 		//data[0] is gtfs routeId, save only the integer (we already loaded routes)
 		tempRouteId = data[0];
-		int intRouteId = getRouteInternalID(tempRouteId);
+		//data[1] is service id, matching the trip to a service (and therefore when it runs)
+		tempServiceId = data[1];
 
-		// If the route doesn't exist, skip the trip
-		if (intRouteId == -1) continue;
+		int intRouteId = getRouteInternalID(tempRouteId);
+		int intServiceId = getServiceInternalID(tempServiceId);
+
+		// If either the route or the service doesn't exist, this trip is invalid
+		if (intRouteId == -1 || intServiceId == -1) continue;
 
 		newTrip.routeId = intRouteId;
-
-		tempServiceId = data[1];
-		//data[1] is service id, matching the trip to a service (and therefore when it runs)
-		auto serviceIt = calendarGtfsToInternal.find(tempServiceId);
-
-		//If any of those are missing, skip it as it is an invalid trip
-		if (serviceIt == calendarGtfsToInternal.end()) {
-			continue;
-		}
-		if (serviceIt != calendarGtfsToInternal.end()) newTrip.serviceId = serviceIt->second;
+		newTrip.serviceId = intServiceId;
 
 		//data[2] is gtfs id of the given trip
 		newTrip.tripGtfs = data[2];
