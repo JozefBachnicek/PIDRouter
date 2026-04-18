@@ -87,7 +87,7 @@ int main() {
     std::cout << "Calendar dates/exceptions successfully loaded" << std::endl;
 
     //Load trips
-    if (cm.loadTrips(fm.getTripsFile())) {
+    if (!cm.loadTrips(fm.getTripsFile())) {
         std::cerr << "Error during trips loading" << std::endl;
         return 1;
     }

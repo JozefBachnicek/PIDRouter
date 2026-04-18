@@ -1,78 +1,46 @@
 ﻿#include "preprocessor.h"
 
-#include <unordered_set>
+bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 
-void StopManager::printStop(const stop& s) {
-	//Old version for the old stop struct (less data), is backwards compatible
-	std::cout << "Name: " << s.commonName
-		<< " | InternalID: " << s.internalID
-		<< " | GTFSID: " << s.gtfsID
-		<< " | NodeID: " << s.nodeID
-		<< " | ispassenger: " << ((s.isPassenger) ? "true" : "false") 
-		<< " " << s.locationType <<
-		std::endl;
-}
-
-bool StopManager::isValidInternalID(int id) const {
-	return id >= 0 && id < static_cast<int>(stopsVector.size());
-}
-
-
-int StopManager::getInternalID(std::string & gtfsID) {
-	
-	auto it = gtfsToInternal.find(gtfsID);
-
-	if (it != gtfsToInternal.end()) {
-		return it->second;
-	}
-
-	//No internal found, nothing to do
-	std::cout << gtfsID << " wasnt found" << std::endl;
-	return -1;
-}
-
-bool StopManager::loadStops(const std::filesystem::path & stopFile) {
-	
 	std::ifstream stopStream(stopFile);
 
 	//Check if file opened successfully
 	if (!stopStream.is_open()) {
 		std::cout << "Error: Could not open stops.txt at " << stopFile << std::endl;
-		return 1;
+		return false;
 	}
 
 	std::string line;
-	
 
 	//Empty read header line, if file is empty, return error
 	if (!std::getline(stopStream, line)) {
-		return 1;
+		return false;
 	}
 
-	//Each line is a separately saved platform
+	//Each line is a separately saved stop
+	//They are grouped together by nodeID
+	stopsVector.reserve(20000);
+	gtfsToInternal.reserve(20000); //Roughly 19000 stops in Prague
 	while (getline(stopStream, line)) {
 		if (line.empty()) continue; //Empty line is skipped
 
 		auto data = Parser::parseCsvLine(line);
 		if (data.empty()) continue;
-		if (data.size() < 14) continue; //Invalid line, need to reach asw columns
+		if (data.size() < 14) continue; //Invalid line, need to reach all data
 
 		//File structure
 		//stop_id,stop_name,stop_lat,stop_lon,zone_id,stop_url,location_type,parent_station,wheelchair_boarding,level_id,platform_code,asw_node_id,asw_stop_id,zone_region_type
 
 		stop newStop;
 
-		//Id is mandatory
-		std::string gtfsId(data[0]);
-		if (gtfsId.empty()) continue;
+		std::string gtfsId(data[0]); //data[0] = stop_id 
+		if (gtfsId.empty()) continue; //Id is mandatory
 		newStop.gtfsID = gtfsId;
 
-		//Common name of the platform/point/whatever
-		newStop.commonName = data[1];
+		newStop.commonName = data[1]; //data[1] = stop_name
 		newStop.normalizedName = StringUtils::normalizeString(newStop.commonName);
 
-		//Parse latitude longitude 
-		float lat = -1.0f, lon = -1.0f;
+		float lat = -1.0f, lon = -1.0f; // data[2] = stop_lat, data[3] 
 		if (!data[2].empty() && !data[3].empty()) {
 			try {
 				lat = std::stof(std::string(data[2]));
@@ -86,20 +54,20 @@ bool StopManager::loadStops(const std::filesystem::path & stopFile) {
 		newStop.lat = lat;
 		newStop.lon = lon;
 
-		//Pid zone number/character 
-		newStop.zoneID = data[4];
+		newStop.zoneID = data[4]; //Pid zone number/character 
 
 		//Not sure what stopurl is, skip it for now
 
 		/*Location_type, or data[6]
-		//0 is a platform
-		//1 is a parent station
-		//2 is a entrance/exit point
-		//3 is a node for pathways (everything else)
-		//4 is a boarding area.
-		//For users, only 0 should be visible
-		//In data, only 0 should have an entry in stopsVector
-		//No cuurent use for 1, and 2/3/4 could be added to support pathways better
+		* 0 is a platform
+		* 1 is a parent station
+		* 2 is a entrance/exit point
+		* 3 is a node for pathways (everything else)
+		* 4 is a boarding area. (From GTFS data)
+		* empty are technical points
+		* For users, only 0 should be visible
+		//In data, only 0 and empty should have an entry in stopsVector (connections go throuhg the technical points)
+		//No curent use for 1, and 2/3/4 could be added to support pathways
 		//Pathways - footmaps for metro stops - to be implemented very late in dev
 		*/
 		
@@ -121,15 +89,13 @@ bool StopManager::loadStops(const std::filesystem::path & stopFile) {
 			continue;
 		}
 
-		//All the remaining should be added
-
 		//data[7] Parent station - save the id only
 		//Todo
 
 		//data[8] wheelchair boarding
 		//Todo
 
-		//data[9] levelID - todo
+		//data[9] levelID - todo (for pathways)
 
 		//data[10] platform name 
 		newStop.platformCode = data[10];
@@ -142,7 +108,8 @@ bool StopManager::loadStops(const std::filesystem::path & stopFile) {
 			newStop.nodeID = -1;
 		}
 		try {
-			if (!data[11].empty()) newStop.platformID = std::stoi(std::string(data[12]));
+			//data[12] is asw indef for platform
+			if (!data[12].empty()) newStop.platformID = std::stoi(std::string(data[12]));
 		}
 		catch (...) {
 			newStop.platformID = -1;
@@ -152,7 +119,6 @@ bool StopManager::loadStops(const std::filesystem::path & stopFile) {
 		
 		std::string passengerFlag(data[13]);
 		newStop.isPassenger = (passengerFlag != "0" && passengerFlag != "");
-		
 		
 		//New stop has to be created
 		//Create an internal ID for the point
@@ -168,14 +134,14 @@ bool StopManager::loadStops(const std::filesystem::path & stopFile) {
 			nodeToPlatforms[newStop.nodeID].push_back(newStop.internalID);
 		}
 
-		//Debug print the stop again
+		//Debug print the stop
 		//printStop(stopsVector[newStop.internalID]);
 		/*if (newStop.nodeID < 0) {
 			printStop(stopsVector[newStop.internalID]);
 		}*/
 	}	
 
-	//At last, create nodeIDs for technical points (those have none)
+	//At last, create nodeIDs for technical points (those have none yet)
 	for (auto& s : stopsVector) { 
 		if (s.nodeID < 0) {
 			s.nodeID = nodeToPlatforms.size();
@@ -184,8 +150,62 @@ bool StopManager::loadStops(const std::filesystem::path & stopFile) {
 		}
 	}
 
-	return 0;
+	return true;
 
+}
+
+void StopManager::printStop(const stop& s) {
+	std::cout << "Name: " << s.commonName
+		<< " | InternalID: " << s.internalID
+		<< " | GTFSID: " << s.gtfsID
+		<< " | NodeID: " << s.nodeID
+		<< " | ispassenger: " << ((s.isPassenger) ? "true" : "false")
+		<< " " << s.locationType <<
+		std::endl;
+}
+
+bool StopManager::isValidInternalID(int id) const {
+	return id >= 0 && id < static_cast<int>(stopsVector.size());
+}
+
+
+int StopManager::getInternalID(const std::string& gtfsID) {
+
+	auto it = gtfsToInternal.find(gtfsID);
+
+	if (it != gtfsToInternal.end()) {
+		return it->second;
+	}
+
+	//No internal found, nothing to do
+	std::cout << gtfsID << " wasnt found" << std::endl;
+	return -1;
+}
+
+void StopManager::filterStops(std::string_view buffer, std::vector<int>& targetList) const {
+	targetList.clear();
+	if (buffer.empty()) return;
+
+	std::string_view tmp = buffer;
+	std::string normSearch = StringUtils::normalizeString(std::string(tmp)); // keep existing normalize helper
+	if (normSearch.empty()) return;
+
+	std::unordered_set<std::string> seenNames;
+
+	for (const auto& s : stopsVector) {
+		//Skip if location type isnt for passengers of is unnamed
+		if (s.commonName.empty() || !s.isPassenger) continue;
+
+		const std::string& normStop = s.normalizedName;
+		if (normStop.find(normSearch) != std::string::npos) {
+			//Havent seen it before
+			if (seenNames.find(s.commonName) == seenNames.end()) {
+				targetList.push_back(s.internalID);
+				seenNames.insert(s.commonName);
+			}
+		}
+		if (targetList.size() >= 20) break;
+	}
 }
 
 int ConnectionManager::loadRoutes(const std::filesystem::path& routeFilePath) {
@@ -358,12 +378,12 @@ int ConnectionManager::loadCalendarDates(const std::filesystem::path& calendarDa
 	return 0;
 }
 
-int ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
+bool ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 	std::ifstream tripsStream(tripsFilePath);
 
 	if (!tripsStream.is_open()) {
 		std::cout << "Error: Could not open trips.txt at " << tripsFilePath << std::endl;
-		return 1;
+		return false;
 	}
 
 	std::string line;
@@ -419,7 +439,7 @@ int ConnectionManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 		tripsVector.push_back(newTrip);
 	}
 
-	return 0;
+	return true;
 }
 	
 
@@ -528,34 +548,6 @@ int ConnectionManager::loadConnections(const std::filesystem::path & connections
 
 	return 0;
 }
-
-
-void StopManager::filterStops(std::string_view buffer, std::vector<int>& targetList) const {
-    targetList.clear();
-    if (buffer.empty()) return;
-
-    std::string_view tmp = buffer;
-    std::string normSearch = StringUtils::normalizeString(std::string(tmp)); // keep existing normalize helper
-     if (normSearch.empty()) return;
-
-    std::unordered_set<std::string> seenNames;
-
-    for (const auto& s : stopsVector) {
-		//Skip if location type isnt for passengers of is unnamed
-        if (s.commonName.empty() || !s.isPassenger) continue;
-
-        const std::string& normStop = s.normalizedName;
-        if (normStop.find(normSearch) != std::string::npos) {
-			//Havent seen it before
-            if (seenNames.find(s.commonName) == seenNames.end()) {
-                targetList.push_back(s.internalID);
-                seenNames.insert(s.commonName);
-            }
-        }
-        if (targetList.size() >= 20) break;
-    }
-}
-
 
 bool ConnectionManager::saveConnectionsBinary(const std::filesystem::path& binPath) const {
 

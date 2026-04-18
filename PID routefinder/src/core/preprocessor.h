@@ -4,6 +4,7 @@
 #include <fstream>
 #include <filesystem>
 #include<unordered_map>
+#include<unordered_set>
 #include<map>
 
 #include <string>
@@ -115,7 +116,7 @@ public:
 	/// </summary>
 	/// <param name="gtfsID"> - reference to a string with GTFSname</param>
 	/// <returns>internalG id for the given stop, -1 if not found</returns>
-	int getInternalID(std::string & gtfsID);
+	int getInternalID(const std::string & gtfsID);
 
 	//Old debug print for printing stops at console
 	void printStop(const stop & s);
@@ -161,7 +162,7 @@ public:
 	int loadRoutes(const std::filesystem::path& routeFilePath);
 	int loadCalendar(const std::filesystem::path & calendarFilePath);
 	int loadCalendarDates(const std::filesystem::path& calendarDateFilePath);
-	int loadTrips(const std::filesystem::path& tripsFilePath);
+	bool loadTrips(const std::filesystem::path& tripsFilePath);
 
 	int loadConnections(const std::filesystem::path& connectionsFile, StopManager& sm);
 
