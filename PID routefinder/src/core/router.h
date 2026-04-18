@@ -84,7 +84,7 @@ private:
 public:	
 	// Updated constructor to match usage in main.cpp
 	Router(StopManager& sm_, ConnectionManager& cm_)
-		: connectionsVector(cm_.connectionsVector), stopCount(sm_.stopsVector.size()), tripCount(cm_.tripsVector.size()), sm(sm_), cm(cm_) {}
+		: connectionsVector(cm_.connectionsVector), stopCount(sm_.getStopsVector().size()), tripCount(cm_.tripsVector.size()), sm(sm_), cm(cm_) { }
 
 	std::vector<JourneyLeg> routerQuerry(const JourneyQuerry & querry);
 

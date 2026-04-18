@@ -47,16 +47,18 @@ std::vector<JourneyLeg> Router::humanizeSearchResult(const std::vector<connectio
             currLeg.arrPlatformName = "";
         }
         else {
-            currLeg.arrStopName = sm.stopsVector[conn.arrivalStopID].commonName;
+            currLeg.arrStopName = sm.getStop(conn.arrivalStopID).commonName;
         }
 
-        currLeg.arrPlatformName = sm.stopsVector[conn.arrivalStopID].platformCode;
+        currLeg.arrPlatformName = sm.getStop(conn.arrivalStopID).platformCode;
         currLeg.arrTime = conn.arrivalTime;
         currLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
         currLeg.stopCount++;
     }
-    //Get the journey Time in minutes
+    //Get the final journey Time in minutes
     currLeg.journeyTime = (currLeg.arrTime - currLeg.depTime) / 60;
+
+    //Final append
     currLeg.routeColor = cm.routeVector[cm.tripsVector[currLeg.tripID].routeId].routeColor;
     currLeg.headsign = cm.tripsVector[currLeg.tripID].headsign;
     result.push_back(currLeg);
@@ -70,8 +72,8 @@ JourneyLeg Router::initJourneyLeg(connection conn) {
     //Journey departure setup
     
     if (sm.isValidInternalID(conn.departureStopID)) {
-        currentLeg.depStopName = sm.stopsVector[conn.departureStopID].commonName;
-        currentLeg.depPlatformName = sm.stopsVector[conn.departureStopID].platformCode;
+        currentLeg.depStopName = sm.getStop(conn.departureStopID).commonName;
+        currentLeg.depPlatformName = sm.getStop(conn.departureStopID).platformCode;
     }
     else { currentLeg.depStopName = "<unknown>"; currentLeg.depPlatformName = ""; }
     currentLeg.depTime = conn.departureTime;
@@ -79,8 +81,8 @@ JourneyLeg Router::initJourneyLeg(connection conn) {
     
     //arrival stuff
     if (sm.isValidInternalID(conn.arrivalStopID)) {
-        currentLeg.arrStopName = sm.stopsVector[conn.arrivalStopID].commonName;
-        currentLeg.arrPlatformName = sm.stopsVector[conn.arrivalStopID].platformCode;
+        currentLeg.arrStopName = sm.getStop(conn.arrivalStopID).commonName;
+        currentLeg.arrPlatformName = sm.getStop(conn.arrivalStopID).platformCode;
     }
     currentLeg.arrTime = conn.arrivalTime;
     currentLeg.arrTimeString = intToHumanTime(conn.arrivalTime);
@@ -201,11 +203,11 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     }
 
     //arr/depId were checked for validity
-    int startNode = sm.stopsVector[depStopID].nodeID;
-    int endNode = sm.stopsVector[arrStopID].nodeID;
+    int startNode = sm.getStop(depStopID).nodeID;
+    int endNode = sm.getStop(arrStopID).nodeID;
 
     //Initialize arrival time for all thh platforms user can be at (he gives only stop, not platform)
-    for (int platformId : sm.nodeToPlatforms[startNode]) {
+    for (int platformId : sm.getNodeToPlatforms()[startNode]) {
         stopArTime[platformId * stopOptions + 0] = userGivenTime - TRANSFER_PEN_DEFAULT; //first connection has the penalty
     }
 
@@ -292,7 +294,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
             //Far later, pathways.txt can be used for metro stations
 
             //We check every transfer count we can be in
-            int depNode = sm.stopsVector[conn.departureStopID].nodeID; //Node id of the conn departure platform
+            int depNode = sm.getStop(conn.departureStopID).nodeID; //Node id of the conn departure platform
             //Check all transfer counts
             for (int tCount = 0; tCount < maxTransferCount; tCount++) {
                 
@@ -301,7 +303,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
 
                 if (depNode != -1) {
                     //Check each platform of the departure stop, if we are there soon enough
-                    for (int platformID : sm.nodeToPlatforms[depNode]) {
+                    for (int platformID : sm.getNodeToPlatforms()[depNode]) {
                         int arrivalAtHubPlatform = stopArTime[platformID * stopOptions + tCount];
                         
                         if (arrivalAtHubPlatform == INF) continue; //Surely cant board, we arent there 
@@ -339,7 +341,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
         int bestTransferK = -1;
         int bestPlatform = -1;
         //Check every platform at the destination
-        for (int platformID : sm.nodeToPlatforms[endNode]) {
+        for (int platformID : sm.getNodeToPlatforms()[endNode]) {
             for (int tCount = 0; tCount <= maxTransferCount; tCount++) {
 
                 int arrivalTime = stopArTime[platformID * stopOptions + tCount];
@@ -372,7 +374,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
 
         while (true) {
             //If we reached the starting node, we are done
-            if (sm.stopsVector[currentStop].nodeID == sm.stopsVector[depStopID].nodeID) {
+            if (sm.getStop(currentStop).nodeID == sm.getStop(depStopID).nodeID) {
                 break; //Reached the start, backtrack finished
             }
 
@@ -409,8 +411,8 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
 
                 //Did we transfer onto this trip at prevStop?
                 if (currentK > 0) {
-                    int prevNode = sm.stopsVector[prevStop].nodeID;
-                    for (int platformID : sm.nodeToPlatforms[prevNode]) {
+                    int prevNode = sm.getStop(prevStop).nodeID;
+                    for (int platformID : sm.getNodeToPlatforms()[prevNode]) {
                         //If we arrived here earlier than the departure of the trip
                         if (stopArTime[platformID * stopOptions + (currentK - 1)] + transferPenalty <= c.departureTime) {
                             //then we transfered and adjust accordingly
@@ -424,7 +426,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
                 }
                 else {
                     //If we started at the stop there, check if we are where we should start
-                    if (sm.stopsVector[prevStop].nodeID == sm.stopsVector[depStopID].nodeID) {
+                    if (sm.getStop(prevStop).nodeID == sm.getStop(depStopID).nodeID) {
                         currentStop = prevStop;
                         boardedHere = true;
                     }
