@@ -1,4 +1,4 @@
-#include "ProjectPaths.h"
+﻿#include "ProjectPaths.h"
 #include <iostream>
 
 #ifdef _WIN32
@@ -28,7 +28,6 @@ namespace Project {
     const fs::path& GetRoot() {
         static fs::path root = []() {
             fs::path check = GetExecutableLocation();
-            std::cout << "Debug: Executable is at: " << check << std::endl; // ADD THIS
 
             // Walk up until we find a marker file
             while (check.has_parent_path()) {

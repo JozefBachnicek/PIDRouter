@@ -188,7 +188,7 @@ void StopManager::filterStops(std::string_view buffer, std::vector<int>& targetL
 	if (buffer.empty()) return;
 
 	std::string_view tmp = buffer;
-	std::string normSearch = StringUtils::normalizeString(std::string(tmp)); // keep existing normalize helper
+	std::string normSearch = StringUtils::normalizeString(std::string(tmp));
 	if (normSearch.empty()) return;
 
 	std::unordered_set<std::string> seenNames;
@@ -474,9 +474,7 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 
 	//Skip Header
 	if (!std::getline(connStream, line)) return false;
-	
-	std::string searchTripId;
-	std::string searchStopId;
+
 
 	//Loading line by line, connection is between two lines itself (skipping technical points)
 	while (std::getline(connStream, line)) {
@@ -488,13 +486,8 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 		if (data.size() < 8) continue;
 
 		//data[0] has the string gtfsID
-		searchTripId = data[0];
-		auto tripIt = tripGtfsToInternal.find(searchTripId);
-
-		//Trip wasnt found, skip the stopTime
-		if (tripIt == tripGtfsToInternal.end()) continue;
-
-		int thisLineTripId = tripIt->second;
+		int thisLineTripId = getTripInternalID(std::string(data[0]));
+		if (thisLineTripId == -1) continue;
 
 		//Trip changed, we are on a new one, reset current, there in no last
 		if (thisLineTripId != currentTripInternalId) {
@@ -507,8 +500,7 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 		int depTime = GTFSTimeToSecFast(data[2]);
 
 		//data[3] is the gtfs stop index
-		searchStopId = data[3];
-		int stopIdx = sm.getInternalID(searchStopId);
+		int stopIdx = sm.getInternalID(std::string(data[3]));
 
 		if (stopIdx < 0) continue; // -1 or -2 means invalid/missing stop, skip it
 
