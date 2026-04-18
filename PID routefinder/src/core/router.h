@@ -85,7 +85,7 @@ private:
 public:	
 	// Updated constructor to match usage in main.cpp
 	Router(StopManager& sm_, TransitManager& tm_)
-		: connectionsVector(tm_.connectionsVector),
+		: connectionsVector(tm_.getConnectionsVector()),
 		  stopCount(static_cast<int>(sm_.getStopsVector().size())),
 		  tripCount(static_cast<int>(tm_.getTripsVector().size())),
 		  stopArTime(), stopArConn(), tripsBoarded(),

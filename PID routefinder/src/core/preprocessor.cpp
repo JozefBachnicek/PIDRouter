@@ -455,13 +455,13 @@ void TransitManager::printConnection(connection con) {
 
 }
 
-int TransitManager::loadConnections(const std::filesystem::path & connectionsFile, StopManager& sm) {
+bool TransitManager::loadConnections(const std::filesystem::path & connectionsFile, StopManager& sm) {
 		
 	std::ifstream connStream(connectionsFile);
 
 	if (!connStream.is_open()) {
 		std::cout << "Error: Could not open trips.txt at " << connectionsFile << std::endl;
-		return 1;
+		return false;
 	}
 
 	std::string line;
@@ -476,7 +476,7 @@ int TransitManager::loadConnections(const std::filesystem::path & connectionsFil
 	connectionsVector.reserve(1600000);
 
 	//Skip Header
-	if (!std::getline(connStream, line)) return 1;
+	if (!std::getline(connStream, line)) return false;
 	
 	std::string searchTripId;
 	std::string searchStopId;
@@ -550,7 +550,7 @@ int TransitManager::loadConnections(const std::filesystem::path & connectionsFil
 		return a.departureTime < b.departureTime;
 		});
 
-	return 0;
+	return true;
 }
 
 bool TransitManager::saveConnectionsBinary(const std::filesystem::path& binPath) const {

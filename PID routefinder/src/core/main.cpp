@@ -99,7 +99,7 @@ int main() {
     }
     if(!loadedFromBinary) {
         //Data changed, long load from file   
-        if (cm.loadConnections(fm.getStopTimesFile(), stopManager)) {
+        if (!cm.loadConnections(fm.getStopTimesFile(), stopManager)) {
             std::cerr << "Error during connections loading" << std::endl;
             return 1;
         }

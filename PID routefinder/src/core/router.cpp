@@ -171,7 +171,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     //The final result will be here
     std::vector<connection> resultJourney;
 
-    auto& conns = tm.connectionsVector; 
+    auto& conns = tm.getConnectionsVector(); 
     int connCount = static_cast<int>(conns.size());
 
     //Early return if dep/arr stops are invalid

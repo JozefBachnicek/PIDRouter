@@ -229,16 +229,21 @@ public:
 		return (it != tripGtfsToInternal.end()) ? it->second : -1;
 	}
 	//--------------Connections---------------------
-	int loadConnections(const std::filesystem::path& connectionsFile, StopManager& sm);
+	bool loadConnections(const std::filesystem::path& connectionsFile, StopManager& sm);
+
+	const connection& getConnection(int internalID) const {
+		return connectionsVector.at(internalID);
+	}
+
+	const std::vector<connection>& getConnectionsVector() const {
+		return connectionsVector;
+	}
 
 	bool loadConnectionsBinary(const std::filesystem::path& binPath);
 	bool saveConnectionsBinary(const std::filesystem::path& binPath) const;
 
 	void printConnection(connection con);
 
-	
-	//To be removed
-	std::vector<connection> connectionsVector;
 
 private:
 	//Route
@@ -257,7 +262,7 @@ private:
 	std::unordered_map<std::string, int> tripGtfsToInternal;		//tripid to gtfs id
 
 	//Connections
-							//Where all A->B are stored
+	std::vector<connection> connectionsVector;						//Where all A->B are stored
 };
 
 #endif // !PREPROCESSOR_H
