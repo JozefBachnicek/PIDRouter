@@ -70,7 +70,7 @@ set(CPR_BUILD_TESTS_SSL OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(cpr)
 
 
-add_executable(pid_app "src/core/main.cpp" "src/core/DataHandler.h" "src/core/DataHandler.cpp" "src/core/ProjectPaths.cpp" "src/core/ProjectPaths.h" "src/core/preprocessor.h" "src/core/preprocessor.cpp" "src/utils/timeutils.h" "src/core/router.h" "src/utils/parserUtils.h" "src/core/router.cpp" "src/utils/timeutils.cpp"  "src/UI/appUI.h" "src/UI/appUI.cpp" "src/utils/stringUtils.h")
+add_executable(pid_app "src/core/main.cpp" "src/core/DataHandler.h" "src/core/DataHandler.cpp" "src/core/ProjectPaths.cpp" "src/core/ProjectPaths.h" "src/core/preprocessor.h" "src/core/preprocessor.cpp" "src/utils/timeutils.h" "src/core/router.h" "src/utils/parserUtils.h" "src/core/router.cpp"   "src/UI/appUI.h" "src/UI/appUI.cpp" "src/utils/stringUtils.h")
 
 target_include_directories(pid_app PRIVATE 
     
