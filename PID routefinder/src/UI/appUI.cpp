@@ -41,11 +41,11 @@ void AppUI::run() {
     };
 
     io.Fonts->Clear();
-    ImFont* mainFont = nullptr;// io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\arial.ttf", 20.0f, NULL, ranges);
+    ImFont* mainFont = io.Fonts->AddFontFromFileTTF("assets/Roboto-Regular.ttf", 20.0f, NULL, ranges);
 
     if (mainFont == nullptr) {
-        //fallback
-        printf("Font failed to load!");
+        // Fallback warning if the font still can't be found
+        printf("ERROR: Could not load assets/Roboto-Regular.ttf.\n");
     }
     ImGui::SFML::UpdateFontTexture();
     io.FontDefault = mainFont;
