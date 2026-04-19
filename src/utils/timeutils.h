@@ -4,6 +4,9 @@
 #include <string>
 #include <algorithm>
 #include <cctype>
+#include <ctime>
+#include <format>
+#include <string_view>
 
 /* Changes GTFS time (string HH:MM:SS) into seconds. 
 Expected input format: "HH:MM:SS" (potentially with quotes)*/

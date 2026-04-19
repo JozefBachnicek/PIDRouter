@@ -1,6 +1,6 @@
-﻿#include "AppUI.h"
+﻿#include "appUI.h"
 #include "imgui.h"
-#include "imgui-sfml.h"
+#include "imgui-SFML.h"
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/System/Clock.hpp>
 #include <SFML/Window/Event.hpp>
