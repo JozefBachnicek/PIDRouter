@@ -1,5 +1,4 @@
-## Project Specification and Documentation
 
-Put your project proposal in this folder and create a link from this [README](README.md).
 
-Do the same with project documentation later.
+User documentation - eg. how to build, how to use the app - [User documentation](User docu.md)
+Program documentation - everything about the inside of the program - [Program documentation](Program_docu.md)
