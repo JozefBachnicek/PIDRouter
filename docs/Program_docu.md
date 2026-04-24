@@ -80,12 +80,14 @@ Why bothering with binary? There are roughly 1.6 million lines in stop_times.txt
 Before starting the programming part, I read a bit about graph oriented solutions, such as Dijkstra’s and its variants and about RAPTOR algorithm. However, Connection Scan Algorithm impressed me in a way, that it looked quite simple to work with, and also its effectivity largely relies on efficient implementation, making it interesting to see how well it works in C++.
 
 ## Known issues/possible improvements
-- Primitive transfer logic: Current version of transfers is only a primitive one, adding a constant time penalty for each transfer (not considering station layout, walking distance…). The easily available data from transfers.txt isn’t that useful as well. Therefore, transfer times might be inaccurate compared to more mainstream routers. As a result, some transfer time can be unrealistically long or short. A special case are short transfers at Anděl/Na Knížecí stops for example, which the dataset considers a single node (other known example is “Václavské Náměstí / Můstek”).  
+- Primitive transfer logic: Current version of transfers is only a primitive one, adding a constant time penalty for each transfer (not considering station layout, walking distance…). The easily available data from transfers.txt isn’t that useful as well (only railway stations have a separate constant + fixxed connections for regional busses).
+Therefore, transfer times might be inaccurate compared to more mainstream routers. As a result, some transfer times can be unrealistically long or short. 
+A special case are short transfers at the pair of stops Anděl/Na Knížecí, which the dataset considers a single node (as they both are used to transfer to Anděl metro station) and can lead to unrealistic A -> Anděl -> Na Knížecí -> B trips. (other known example is “Václavské Náměstí / Můstek”).  
 - Accessibility/bikes allowed toggles aren’t implemented.
-- Search by arrival - it is basically just the connection scan going backwards (and I never use it). 
-- Multiple options to select from: Probably the first thing that would be implemented further, it is mostly me trying to minimize working with UI (as I could save multiple query results).
-- Unresponsivity bug: After “long start”, eg. after new data is downloaded, the UI window can act unresponsive. Minimizing and opening the window fixes this bug.
-- Airport destination bug: Font isn’t supporting airplane emoji, that PID uses for the airport stop headsign. Minor visual bug.
+- Search by arrival - it is basically just the connection scan going backwards from arrival stop and arrival time (and I personaly never use it, so hard to find a reason to implement it). 
+- Multiple options to select from: Probably the first thing that would be implemented further, the backend from router is there for it (well, I would make it take a vector of querys and return a vector of JourneyLeg vectors for output), it is mostly modifying the UI so it works better with multiple routes, that discouraged me from it.
+- Unresponsivity bug: After “long start”, eg. after new data is downloaded, the UI window can sometimes act unresponsive. Minimizing and opening the window fixes this bug, wasnt able to fix this.
+- Airport destination bug: Font isn’t supporting airplane emoji, that PID uses for the airport stop headsign.
 
 ## Final words
 This was definitely an interesting, although at moments quite annoying project for c++ – the GTFS format can be quite annoying to deal with, other than that it was fine, and it made me to stay in problematic of public transport for my bachelors thesis.
