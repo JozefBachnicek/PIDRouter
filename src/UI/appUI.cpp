@@ -235,6 +235,7 @@ void AppUI::drawMainWindow() {
 
     ImGui::EndChild();
 
+
     ImGui::Separator();
 
     //Time selection
@@ -282,92 +283,17 @@ void AppUI::drawMainWindow() {
     }
 
     //Drwas transfer logic
+    ImGui::Separator();
     ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);
 
-    // -------Find route button, results ---------
-
-    if (ImGui::Button("Find Route", ImVec2(120, 40))) {
-        if (departureStopID != -1 && arrivalStopID != -1) {
-            //Prepare querry for Router
-            JourneyQuerry querry;
-            querry.departureStopID = departureStopID;
-            querry.arrivalStopID = arrivalStopID;
-            querry.depTimeHour = departureHour;
-            querry.depTimeMin = departureMinute;
-            querry.maxTransfers = maxTransfers;
-            querry.depDate = dateValues[selectedDateIndex];
-            
-            currentRoute = router.routerQuerry(querry);
-            searchCompleted = true;
-            routeFound = !currentRoute.empty();
-        }
-    }
+    //Draws find button, creates the querry
+    drawFindButton();
+    
     ImGui::Separator();
 
-    // -------- Results --------------
-    if (searchCompleted) {
-        if (!routeFound) ImGui::TextColored(ImVec4(1, 0, 0, 1), "No route found.");
-        else {
-            //Calculate total time
-            int totalStartTime = currentRoute.front().depTime;
-            int totalEndTime = currentRoute.back().arrTime;
-            int totalMinutes = (totalEndTime - totalStartTime) / 60;
-
-            ImGui::TextColored(ImVec4(0.2f, 0.8f, 1.0f, 1.0f),
-                "Total Travel Time: %d minutes (%d transfers)",
-                totalMinutes, currentRoute.size() - 1);
-            
-            for (size_t i = 0; i < currentRoute.size(); ++i) {
-                const auto& leg = currentRoute[i];
-                   
-                //Transfer block 
-                if (i > 0) {
-                    const auto& prevLeg = currentRoute[i - 1];
-
-                    //Calculate walking time
-                    int transferTime = (leg.depTime - prevLeg.arrTime) / 60;
-
-                    //Safely grab the platform names (falling back to the stop name if it's missing0
-                    std::string p1 = prevLeg.arrPlatformName.empty() ? prevLeg.arrStopName : prevLeg.arrPlatformName;
-                    std::string p2 = leg.depPlatformName.empty() ? leg.depStopName : leg.depPlatformName;
-
-                    
-                    ImGui::Spacing();
-                    ImGui::Indent(15.0f); 
-                    ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1.0f), // Grey color
-                        "|  Transfer (%d min)", transferTime);
-                    ImGui::Unindent(15.0f);
-                    ImGui::Spacing();
-                }
-
-                ImGui::PushID(static_cast<int>(i));
-
-                //Box for each leg
-                ImGui::BeginChild("LegBox", ImVec2(0, 80), true);
-
-                //Top row: Times and Vehicle
-                ImGui::Text("%s - %s (%d min)",
-                    intToHumanTime(leg.depTime).c_str(),
-                    intToHumanTime(leg.arrTime).c_str(),
-                    leg.journeyTime);                
-                ImGui::SameLine();
-
-                ImGui::TextColored(hexToImVec4(leg.routeColor), " | Line: %s -> %s",
-                    leg.lineName.c_str(),
-                    leg.headsign.c_str());
-
-                //Bottom row: Stops
-                ImGui::Text("From: %s", leg.depStopName.c_str());
-                ImGui::Text("To:     %s", leg.arrStopName.c_str());
-
-                ImGui::EndChild();
-                ImGui::PopID();
-            }
-        }
-    }
-
-
-
+    //Draw results
+    drawResults();
+    
     ImGui::End();
 }
 
@@ -388,6 +314,95 @@ void AppUI::drawTimeSelection(){
     if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
         if (departureMinute > 59) departureMinute = 0;
         if (departureMinute < 0) departureMinute = 55;
+    }
+}
+
+void AppUI::drawFindButton() {
+    if (ImGui::Button("Find Route", ImVec2(120, 40))) {
+        if (departureStopID != -1 && arrivalStopID != -1) {
+            //Prepare querry for Router
+            JourneyQuerry querry;
+            querry.departureStopID = departureStopID;
+            querry.arrivalStopID = arrivalStopID;
+            querry.depTimeHour = departureHour;
+            querry.depTimeMin = departureMinute;
+            querry.maxTransfers = maxTransfers;
+            querry.depDate = dateValues[selectedDateIndex];
+
+            currentRoute = router.routerQuerry(querry);
+            searchCompleted = true;
+            routeFound = !currentRoute.empty();
+        }
+    }
+}
+
+void AppUI::drawResults() {
+    //No search, nothing to draw
+    if (!searchCompleted) {
+        return;
+    }
+    
+    //No route - just that nothing was found
+    if (!routeFound) {
+        ImGui::TextColored(ImVec4(1, 0, 0, 1), "No route found.");
+        return;
+    }
+    
+    //Route was found - do somthing
+    //Calculate total time
+    int totalStartTime = currentRoute.front().depTime;
+    int totalEndTime = currentRoute.back().arrTime;
+    int totalMinutes = (totalEndTime - totalStartTime) / 60;
+
+    ImGui::TextColored(ImVec4(0.2f, 0.8f, 1.0f, 1.0f),
+        "Total Travel Time: %d minutes (%d transfers)",
+        totalMinutes, currentRoute.size() - 1);
+
+    for (size_t i = 0; i < currentRoute.size(); ++i) {
+        const auto& leg = currentRoute[i];
+
+        //Transfer block 
+        if (i > 0) {
+            const auto& prevLeg = currentRoute[i - 1];
+
+            //Calculate walking time
+            int transferTime = (leg.depTime - prevLeg.arrTime) / 60;
+
+            //Safely grab the platform names (falling back to the stop name if it's missing0
+            std::string p1 = prevLeg.arrPlatformName.empty() ? prevLeg.arrStopName : prevLeg.arrPlatformName;
+            std::string p2 = leg.depPlatformName.empty() ? leg.depStopName : leg.depPlatformName;
+
+
+            ImGui::Spacing();
+            ImGui::Indent(15.0f);
+            ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1.0f), // Grey color
+                "|  Transfer (%d min)", transferTime);
+            ImGui::Unindent(15.0f);
+            ImGui::Spacing();
+        }
+
+        ImGui::PushID(static_cast<int>(i));
+
+        //Box for each leg
+        ImGui::BeginChild("LegBox", ImVec2(0, 80), true);
+
+        //Top row: Times and Vehicle
+        ImGui::Text("%s - %s (%d min)",
+            intToHumanTime(leg.depTime).c_str(),
+            intToHumanTime(leg.arrTime).c_str(),
+            leg.journeyTime);
+        ImGui::SameLine();
+
+        ImGui::TextColored(hexToImVec4(leg.routeColor), " | Line: %s -> %s",
+            leg.lineName.c_str(),
+            leg.headsign.c_str());
+
+        //Bottom row: Stops
+        ImGui::Text("From: %s", leg.depStopName.c_str());
+        ImGui::Text("To:     %s", leg.arrStopName.c_str());
+
+        ImGui::EndChild();
+        ImGui::PopID();
     }
 }
 

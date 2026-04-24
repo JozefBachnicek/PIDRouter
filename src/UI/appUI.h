@@ -53,9 +53,13 @@ private:
 
     //-----------------All the drawing helpers--------------------
 
-    //Draws the hours and minutes selection
-    void drawTimeSelection();
+    
+    void drawTimeSelection(); //Draws the hours and minutes selection
 
+
+    void drawFindButton();
+
+    void drawResults();
     
 };
 
