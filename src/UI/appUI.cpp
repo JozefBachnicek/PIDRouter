@@ -154,95 +154,122 @@ void AppUI::drawMainWindow() {
     float halfWidth = (ImGui::GetContentRegionAvail().x * 0.5f) - 10.0f;
 
     // --- DEPARTURE SEARCH ---
-
-    ImGui::BeginChild("LeftColumn", ImVec2(halfWidth, 180));
-    ImGui::PushID("DepSection");
-    ImGui::Text("Departure:");
-    
-    //Departure search button
-    //InputText returns true only when user types, so it runs only when needed
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 30.0f);
-    if (ImGui::InputText("##SearchField", depSearchBuf, sizeof(depSearchBuf))) {
-        sm.filterStops(depSearchBuf, filteredDepStops);
-    }
-
-    ImGui::SameLine();
-
-    //Clean departure search button
-    if (ImGui::Button("X##ClearDep", ImVec2(24, 0))) {
-        depSearchBuf[0] = '\0';   //Empty the buffer
-        filteredDepStops.clear(); //Hide the dropdown list
-        departureStopID = -1;     //Unset the selected stop
-    }
-
-    //Selection search
-    if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
-        for (int stopId : filteredDepStops) {
-            //If stopID is invalid, skip it for safety
-            if (stopId < 0 || stopId >= static_cast<int>(sm.getStopsVector().size())) continue;
-            
-            const stop& s = sm.getStop(stopId);
-            bool isSelected = (departureStopID == stopId);
-            if (ImGui::Selectable(s.commonName.c_str(), isSelected)) {
-                departureStopID = stopId;
-                snprintf(depSearchBuf, sizeof(depSearchBuf), "%s", s.commonName.c_str());                
-                depSearchBuf[sizeof(depSearchBuf) - 1] = '\0';
-                sm.filterStops(depSearchBuf, filteredDepStops);
-            }
-        }
-        ImGui::EndListBox();
-    }
-    ImGui::PopID(); // Matches DepSection
-
-    ImGui::EndChild();
+    DrawStopSearchBox("LeftColumn", "Departure", ImVec2(halfWidth, 180),
+        depSearchBuf, sizeof(depSearchBuf),
+        filteredDepStops, departureStopID, sm);
 
     ImGui::SameLine();
 
     // --- ARRIVAL SEARCH ---
-    //Arrival is the same as departure, just changed variables
+    // Using 0 for width tells ImGui to take up the remaining space on the line
+    DrawStopSearchBox("RightColumn", "Arrival", ImVec2(0, 180),
+        arrSearchBuf, sizeof(arrSearchBuf),
+        filteredArrStops, arrivalStopID, sm);
 
-    ImGui::BeginChild("RightColumn", ImVec2(0, 180));
-    ImGui::PushID("ArrSection");
-    ImGui::Text("Arrival:");
+    ImGui::Separator();
+
+    drawTimeSelection();   //Time selection
+    drawDateSelection();    //Date dropdown
+
+    //User cant go back in time behind data (no data before 4AM today), ensure it by overwriting user
+    if (selectedDateIndex == 0) { //If "Today" is selected, to prevent issues with night busses and in general time travelling
+        auto now = std::chrono::system_clock::now();
+        std::time_t now_c = std::chrono::system_clock::to_time_t(now);
+        std::tm* localTime = std::localtime(&now_c);
+
+        int currentHour = localTime->tm_hour;
+
+        if (currentHour >= 6) {
+            if (departureHour < 6) {
+                departureHour = 6;
+                departureMinute = 0;
+            }
+        }
+    }
     
+    ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);   //Draws transfer logic
+
+    ImGui::Separator();
+    drawFindButton(); //Draws find button, creates the querry
+    ImGui::Separator();
+
+    //Draw results
+    drawResults();
+    
+    ImGui::End();
+}
+
+void AppUI::DrawStopSearchBox(
+    const char* childId,
+    const char* label,
+    ImVec2 size,
+    char* searchBuf,
+    size_t bufSize,
+    std::vector<int>& filteredStops,
+    int& selectedStopID,
+    StopManager& sm)
+{
+    ImGui::BeginChild(childId, size);
+    ImGui::PushID(childId); //Using childId as the unique ID string
+    ImGui::Text("%s:", label);
+
+    // Search Input
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 30.0f);
-    if (ImGui::InputText("##SearchField", arrSearchBuf, sizeof(arrSearchBuf))) {
-        sm.filterStops(arrSearchBuf, filteredArrStops);
+    if (ImGui::InputText("##SearchField", searchBuf, bufSize)) {
+        sm.filterStops(searchBuf, filteredStops);
     }
 
     ImGui::SameLine();
-    if (ImGui::Button("X##ClearArr", ImVec2(24, 0))) {
-        arrSearchBuf[0] = '\0';
-        filteredArrStops.clear();
-        arrivalStopID = -1;
+
+    // Clear Button
+    if (ImGui::Button("X##Clear", ImVec2(24, 0))) {
+        searchBuf[0] = '\0';
+        filteredStops.clear();
+        selectedStopID = -1;
     }
 
+    // ListBox Selection
     if (ImGui::BeginListBox("##List", ImVec2(-FLT_MIN, 5 * ImGui::GetTextLineHeightWithSpacing()))) {
-        for (int stopId : filteredArrStops) {
+        for (int stopId : filteredStops) {
             if (stopId < 0 || stopId >= static_cast<int>(sm.getStopsVector().size())) continue;
+
             const stop& s = sm.getStop(stopId);
-            bool isSelected = (arrivalStopID == stopId);
+            bool isSelected = (selectedStopID == stopId);
+
             if (ImGui::Selectable(s.commonName.c_str(), isSelected)) {
-                arrivalStopID = stopId;
-                snprintf(arrSearchBuf, sizeof(arrSearchBuf), "%s", s.commonName.c_str());                
-                arrSearchBuf[sizeof(arrSearchBuf) - 1] = '\0';
-                sm.filterStops(arrSearchBuf, filteredArrStops);
+                selectedStopID = stopId;
+                snprintf(searchBuf, bufSize, "%s", s.commonName.c_str());
+                searchBuf[bufSize - 1] = '\0';
+                sm.filterStops(searchBuf, filteredStops);
             }
         }
         ImGui::EndListBox();
     }
-    ImGui::PopID(); // Matches ArrSection
 
+    ImGui::PopID();
     ImGui::EndChild();
+}
 
+void AppUI::drawTimeSelection(){
+    ImGui::Text("Departure Time:");
 
-    ImGui::Separator();
+    ImGui::PushItemWidth(160);
+    //Hour input (0-23)
+    if (ImGui::InputInt("Hour", &departureHour, 1)) { //Steps by 1 hour
+        if (departureHour > 23) departureHour = 0;
+        if (departureHour < 0) departureHour = 23;
+    }
 
-    //Time selection
-    drawTimeSelection();
+    ImGui::SameLine();
 
+    //Minute input (0-59)
+    if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
+        if (departureMinute > 59) departureMinute = 0;
+        if (departureMinute < 0) departureMinute = 55;
+    }
+}
 
-    //Date dropdown
+void AppUI::drawDateSelection() {
     ImGui::Text("Departure Date:");
 
     // The Combo box displays the currently selected label
@@ -262,58 +289,6 @@ void AppUI::drawMainWindow() {
             }
         }
         ImGui::EndCombo();
-    }
-
-    
-
-    //User cant go back in time behind 6AM (no data before 4AM today), ensure it by overwriting user
-    if (selectedDateIndex == 0) { //If "Today" is selected, to prevent issues with night busses and in general time travelling
-        auto now = std::chrono::system_clock::now();
-        std::time_t now_c = std::chrono::system_clock::to_time_t(now);
-        std::tm* localTime = std::localtime(&now_c);
-
-        int currentHour = localTime->tm_hour;
-
-        if (currentHour >= 6) {
-            if (departureHour < 6) {
-                departureHour = 6;
-                departureMinute = 0;
-            }
-        }
-    }
-
-    //Drwas transfer logic
-    ImGui::Separator();
-    ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);
-
-    //Draws find button, creates the querry
-    drawFindButton();
-    
-    ImGui::Separator();
-
-    //Draw results
-    drawResults();
-    
-    ImGui::End();
-}
-
-
-void AppUI::drawTimeSelection(){
-    ImGui::Text("Departure Time:");
-
-    ImGui::PushItemWidth(160);
-    //Hour input (0-23)
-    if (ImGui::InputInt("Hour", &departureHour, 1)) { //Steps by 1 hour
-        if (departureHour > 23) departureHour = 0;
-        if (departureHour < 0) departureHour = 23;
-    }
-
-    ImGui::SameLine();
-
-    //Minute input (0-59)
-    if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
-        if (departureMinute > 59) departureMinute = 0;
-        if (departureMinute < 0) departureMinute = 55;
     }
 }
 

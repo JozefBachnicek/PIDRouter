@@ -52,10 +52,20 @@ private:
     void drawMainWindow();
 
     //-----------------All the drawing helpers--------------------
-
+    
+    void DrawStopSearchBox(
+        const char* childId,
+        const char* label,
+        ImVec2 size,
+        char* searchBuf,
+        size_t bufSize,
+        std::vector<int>& filteredStops,
+        int& selectedStopID,
+        StopManager& sm
+    );
     
     void drawTimeSelection(); //Draws the hours and minutes selection
-
+    void drawDateSelection(); //Draws the day selection
 
     void drawFindButton();
 
