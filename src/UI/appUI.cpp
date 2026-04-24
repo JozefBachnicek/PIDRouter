@@ -137,6 +137,7 @@ ImVec4 AppUI::hexToImVec4(const std::string& hexStr) {
     return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, 1.0f);
 }
 
+
 //Draws the application window
 void AppUI::drawMainWindow() {
     //Force Imgui to SFML window
@@ -158,7 +159,7 @@ void AppUI::drawMainWindow() {
     ImGui::PushID("DepSection");
     ImGui::Text("Departure:");
     
-    //Departure search buttin
+    //Departure search button
     //InputText returns true only when user types, so it runs only when needed
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 30.0f);
     if (ImGui::InputText("##SearchField", depSearchBuf, sizeof(depSearchBuf))) {
@@ -236,23 +237,9 @@ void AppUI::drawMainWindow() {
 
     ImGui::Separator();
 
-    // ---- TIME SELECTION ------
-    ImGui::Text("Departure Time:");
+    //Time selection
+    drawTimeSelection();
 
-    ImGui::PushItemWidth(160);
-    //Hour input (0-23)
-    if (ImGui::InputInt("Hour", &departureHour, 1)) {
-        if (departureHour > 23) departureHour = 0;
-        if (departureHour < 0) departureHour = 23;
-    }
-
-    ImGui::SameLine();
-
-    //Minute input (0-59)
-    if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
-        if (departureMinute > 59) departureMinute = 0;
-        if (departureMinute < 0) departureMinute = 55;
-    }
 
     //Date dropdown
     ImGui::Text("Departure Date:");
@@ -276,10 +263,10 @@ void AppUI::drawMainWindow() {
         ImGui::EndCombo();
     }
 
-    ImGui::PopItemWidth();
+    
 
-    //User cant go back in time behind 6AM (no data before 4AM today)
-    if (selectedDateIndex == 0) { //If "Today" is selected, to prevent issues with night busses
+    //User cant go back in time behind 6AM (no data before 4AM today), ensure it by overwriting user
+    if (selectedDateIndex == 0) { //If "Today" is selected, to prevent issues with night busses and in general time travelling
         auto now = std::chrono::system_clock::now();
         std::time_t now_c = std::chrono::system_clock::to_time_t(now);
         std::tm* localTime = std::localtime(&now_c);
@@ -294,6 +281,7 @@ void AppUI::drawMainWindow() {
         }
     }
 
+    //Drwas transfer logic
     ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);
 
     // -------Find route button, results ---------
@@ -381,6 +369,26 @@ void AppUI::drawMainWindow() {
 
 
     ImGui::End();
+}
+
+
+void AppUI::drawTimeSelection(){
+    ImGui::Text("Departure Time:");
+
+    ImGui::PushItemWidth(160);
+    //Hour input (0-23)
+    if (ImGui::InputInt("Hour", &departureHour, 1)) { //Steps by 1 hour
+        if (departureHour > 23) departureHour = 0;
+        if (departureHour < 0) departureHour = 23;
+    }
+
+    ImGui::SameLine();
+
+    //Minute input (0-59)
+    if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
+        if (departureMinute > 59) departureMinute = 0;
+        if (departureMinute < 0) departureMinute = 55;
+    }
 }
 
 

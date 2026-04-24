@@ -31,7 +31,7 @@ private:
     char depSearchBuf[128] = "";
     char arrSearchBuf[128] = "";
 
-    //store internal IDs
+    //stores internal IDs, not stops themselves
     std::vector<int> filteredDepStops;
     std::vector<int> filteredArrStops;
 
@@ -45,10 +45,18 @@ private:
     //Generating user date options at startup
     void generateDateOptions();
 
+    //Converts a colors code from RRGGBB to the imgui format
+    ImVec4 hexToImVec4(const std::string& hexStr);
+
     //Screen drawing
     void drawMainWindow();
 
-    ImVec4 hexToImVec4(const std::string& hexStr);
+    //-----------------All the drawing helpers--------------------
+
+    //Draws the hours and minutes selection
+    void drawTimeSelection();
+
+    
 };
 
 #endif // APP_UI_H
