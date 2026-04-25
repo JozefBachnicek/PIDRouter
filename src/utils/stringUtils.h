@@ -1,4 +1,7 @@
-﻿#include <unordered_map>
+﻿#ifndef STRINGUTILS_H
+#define STRINGUTILS_H
+
+#include <unordered_map>
 #include <string>
 
 
@@ -22,7 +25,7 @@ public:
     //Takes a string, returns a UTF8 lowercase string (using translation table)
     static std::string normalizeString(const std::string& input) {
         std::string result;
-
+        result.reserve(input.length());
 
         for (size_t i = 0; i < input.length(); ++i) {
             char c = input[i];
@@ -69,3 +72,5 @@ public:
     }
 
 };
+
+#endif 
