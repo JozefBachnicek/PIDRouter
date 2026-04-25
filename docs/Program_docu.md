@@ -18,6 +18,7 @@ Interaction with this router and its preprocessed data is handled by an UI, whic
 
 ## Data files, data structures
 ### Naming conventions
+Derived from GTFS conventions and Connection Scan Algorithm.
 - Platform – a place where passengers board/exit the bus
 - Node – A set of all the platforms, that are (usually) referred to by one name and people commonly transfer between its platforms
 - Stop - In this project, a stop is a platform with a nodeID, by which all platforms can be grouped
@@ -29,10 +30,12 @@ Interaction with this router and its preprocessed data is handled by an UI, whic
 ### Data structures
 For each of those terms there is a struct (Stop, Trip, Connection, Route, Service, ServiceException), see preprocessor.h.
 They all have their data (or needed part of it) from GTFS specification. 
-They are all placed inside a Manager class (StopManager for Stops, TransitManager for rest). Each of them holds a vector of the objects needed (eg is the permanent owner), so internalIDs are just locations in this vector. 
-Connections are the main reason for this, since there is ~1.6 million of them, and need to be stored sequencially, and also easily saved to/from a binary file. As a result, for optimisation, they are made of 5 integers - arrival/departure time (from stop_times.txt), arrival/departure stops internal ID and the internal ID of the trip. This way, the scan itself works with integers and vectors of integers. 
+They are all placed inside a Manager class (StopManager for Stops, TransitManager for rest). Each of them holds a vector of the objects needed (eg is the permanent owner), so internalIDs are just locations in this vector for accessing all of them if needed. 
 
-The interface between UI and router is handled, that router takes a JourneyQuerry struct (with time, dep/arr stops...) and returns a vector of JourneyLeg structs.
+Connections are the main reason for this, since there is ~1.6 million of them, and need to be stored sequencially for CSA.
+Connection is a struct of integers with dep/arr time and stopId (internal IDs, not GFTS ones) and with internal tripID for vehicle identfication.
+
+The interface between UI and router is handled this way; router takes a JourneyQuerry struct (with time, dep/arr stops...) and returns a vector of JourneyLeg structs, see router.h.
 
 ### GTFS files (eg. the input from PID) 
 for more, see official GTFS documentation
