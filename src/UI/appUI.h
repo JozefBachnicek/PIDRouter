@@ -37,6 +37,7 @@ private:
 
     int departureHour;
     int departureMinute;
+    int departureSecond;
 
     std::vector<std::string> dateLabels;  //What user sees
     std::vector<int> dateValues;            //What it actually is in YYYYMMDD format
@@ -67,10 +68,12 @@ private:
     void drawTimeSelection(); //Draws the hours and minutes selection
     void drawDateSelection(); //Draws the day selection
 
+    JourneyQuerry createQuerry(int h, int m, int s);
     void drawFindButton();
 
     void drawResults();
     
+    void drawNextRouteButton();
 };
 
 #endif // APP_UI_H

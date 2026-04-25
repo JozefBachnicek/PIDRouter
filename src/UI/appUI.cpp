@@ -5,6 +5,7 @@
 #include <SFML/System/Clock.hpp>
 #include <SFML/Window/Event.hpp>
 #include <utils/parserUtils.h>
+#include <utils/timeutils.h>
 
 #include <string>
 #include <unordered_set>
@@ -15,7 +16,7 @@
 AppUI::AppUI(Router& r, StopManager& s)
     : router(r), sm(s), departureStopID(-1), arrivalStopID(-1),
     maxTransfers(5), searchCompleted(false), routeFound(false), 
-    departureHour(8), departureMinute(0), selectedDateIndex(0) {
+    departureHour(8), departureMinute(0), departureSecond(0), selectedDateIndex(0) {
 
     generateDateOptions();
 }
@@ -161,7 +162,6 @@ void AppUI::drawMainWindow() {
     ImGui::SameLine();
 
     // --- ARRIVAL SEARCH ---
-    // Using 0 for width tells ImGui to take up the remaining space on the line
     DrawStopSearchBox("RightColumn", "Arrival", ImVec2(0, 180),
         arrSearchBuf, sizeof(arrSearchBuf),
         filteredArrStops, arrivalStopID, sm);
@@ -195,6 +195,10 @@ void AppUI::drawMainWindow() {
 
     //Draw results
     drawResults();
+
+    if (!currentRoute.empty()) {
+        drawNextRouteButton();
+    }
     
     ImGui::End();
 }
@@ -292,19 +296,38 @@ void AppUI::drawDateSelection() {
     }
 }
 
+//Prepares the querry for Router
+JourneyQuerry AppUI::createQuerry(int h, int m, int s) {
+    JourneyQuerry querry;
+    querry.departureStopID = departureStopID;
+    querry.arrivalStopID = arrivalStopID;
+    querry.depTimeHour = h;
+    querry.depTimeMin = m;
+    querry.depTimeSec = s;
+    querry.maxTransfers = maxTransfers;
+    querry.depDate = dateValues[selectedDateIndex];
+
+    return querry;
+}
+
 void AppUI::drawFindButton() {
     if (ImGui::Button("Find Route", ImVec2(120, 40))) {
-        if (departureStopID != -1 && arrivalStopID != -1) {
-            //Prepare querry for Router
-            JourneyQuerry querry;
-            querry.departureStopID = departureStopID;
-            querry.arrivalStopID = arrivalStopID;
-            querry.depTimeHour = departureHour;
-            querry.depTimeMin = departureMinute;
-            querry.maxTransfers = maxTransfers;
-            querry.depDate = dateValues[selectedDateIndex];
+        if (departureStopID != -1 && arrivalStopID != -1) {           
+            currentRoute = router.routerQuerry(createQuerry(departureHour, departureMinute, departureSecond));
+            searchCompleted = true;
+            routeFound = !currentRoute.empty();
+        }
+    }
+}
 
-            currentRoute = router.routerQuerry(querry);
+void AppUI::drawNextRouteButton() {
+    if (ImGui::Button("Next Route", ImVec2(120, 40))) {
+        if (departureStopID != -1 && arrivalStopID != -1) {
+            int startTime = currentRoute[0].depTime + 1;  //time in seconds
+            
+            auto [h, m, s] = intToNumbers(startTime);
+
+            currentRoute = router.routerQuerry(createQuerry(h,m,s));
             searchCompleted = true;
             routeFound = !currentRoute.empty();
         }
