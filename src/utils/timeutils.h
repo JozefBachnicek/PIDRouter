@@ -41,15 +41,24 @@ inline int GTFSTimeToSecFast(const std::string_view s) {
     return h * 3600 + m * 60 + sec;
 }
 
-//Converts time in int seconds to HH:MM:SS format
+//Converts time in int seconds to HH:MM:SS format (HH < 24)
 //Input - time in seconds
 inline std::string intToHumanTime(int seconds) {
 
-    int h = (seconds / 3600) % 24; //GTFS time can be above 24:00:00
+    int h = (seconds / 3600) % 24; //GTFS time can be above 24:00:00, humans dont like that
     int m = (seconds / 60) % 60;
     int s = seconds % 60;
 
     return std::format("{:02}:{:02}:{:02}", h, m, s);
+}
+
+//Returns hours, munutes, seconds, doesnt modulo hours
+inline std::tuple<int, int, int> intToNumbers(int seconds){
+    int h = (seconds / 3600);  
+    int m = (seconds / 60) % 60;
+    int s = seconds % 60;
+
+    return std::make_tuple(h, m, s);
 }
 
 //Sakamoto's algorithm for finding day from a year
