@@ -215,7 +215,7 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
         stopArTime[platformId * stopOptions + 0] = userGivenTime - TRANSFER_PEN_DEFAULT; //first connection has the penalty
     }
 
-    //To avoid ugly crashes due to index out of range, entire CSA is in try/catch, it shouldnt hit catch at all
+    //To avoid ugly crashes due to index out of range, which I spent a bit debugging, entire CSA is in try/catch, it shouldnt hit catch at all
     try {
         //The CSA itself
 
