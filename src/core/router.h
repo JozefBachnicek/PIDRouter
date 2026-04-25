@@ -11,6 +11,7 @@
 struct JourneyQuerry {
 	int depTimeHour = 0;
 	int depTimeMin = 0;
+	int depTimeSec = 0;
 	int departureStopID = -1;
 	int arrivalStopID = -1;
 	int maxTransfers = 5;

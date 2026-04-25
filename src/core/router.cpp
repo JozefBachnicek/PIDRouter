@@ -137,11 +137,12 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
     //Extract variables from the Journeyquerry
     int depHour = querry.depTimeHour;
     int depMin = querry.depTimeMin;
+    int depSec = querry.depTimeSec;
     int depStopID = querry.departureStopID;
     int arrStopID = querry.arrivalStopID;
     int userTransferCount = querry.maxTransfers;
 
-    int depTime = depHour * 3600 + depMin * 60;
+    int depTime = depHour * 3600 + depMin * 60 + depSec;
     int depDateToday = querry.depDate;
     int dayOfWeekToday = getDayOfWeek(depDateToday);
 
