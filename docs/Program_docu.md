@@ -12,6 +12,10 @@ The router itself works based on the Connection Scan Algorithm, which scans all 
 
 Interaction with this router and its preprocessed data is handled by an UI, which both takes users input to router and returns routers output in visually appealing way - see more in user documentation, how it looks, or test it yourself. 
 
+## Prerequisites
+- C++ 20 standard
+- Libraries: SFML (for window management), ImGui (for GUI), CPR (for HTTP calls).
+
 ## Data files, data structures
 ### Naming conventions
 - Platform – a place where passengers board/exit the bus
@@ -28,6 +32,8 @@ They all have their data (or needed part of it) from GTFS specification.
 They are all placed inside a Manager class (StopManager for Stops, TransitManager for rest). Each of them holds a vector of the objects needed (eg is the permanent owner), so internalIDs are just locations in this vector. 
 Connections are the main reason for this, since there is ~1.6 million of them, and need to be stored sequencially, and also easily saved to/from a binary file. As a result, for optimisation, they are made of 5 integers - arrival/departure time (from stop_times.txt), arrival/departure stops internal ID and the internal ID of the trip. This way, the scan itself works with integers and vectors of integers. 
 
+The interface between UI and router is handled, that router takes a JourneyQuerry struct (with time, dep/arr stops...) and returns a vector of JourneyLeg structs.
+
 ### GTFS files (eg. the input from PID) 
 for more, see official GTFS documentation
 	
@@ -39,6 +45,21 @@ for more, see official GTFS documentation
 - stop_times.txt – Contains data about every vehicle movement at each stop (vehicle trip id, arrival/departure time, is for passengers to board/disembark). Ordered in a way, that each vehicle trip from start to end has its stops in order and uninterrupted. Connections and connections vector are built from this file.
 - *(Not used) transfers.txt – contains more detailed transfer times at railway stations and between selected trips. *
 
+## Program structure by relevant classes and files
+- FileManager (src/DataHandler.cpp/.h): Downloads data using CPR, unzipps files, provides file paths for preprocessing.
+- StopManager (src/preprocessing.cpp/.h): From stops.txt location given by FileManager loads data into Stop structs. 
+- TransitManager: From FileManager paths loads all data related to transit itself into ints respective structs – Routes, Trips, Calendar/CalendarExceptions, Connections. Also saves and loads connections vector into a binary file (shorting load times). <br>
+Why bothering with binary? There are roughly 1.6 million lines in stop_times.txt, parsing it takes 10+ seconds, by loading from binary, the connections load time is negligible. 
+- Parser (src/utils/ParserUtils.h): Used to quickly extract string_views from the csv formatted GTFS files, so loading methods of Stop/Transit manager can work with it quickly – it is called roughly 15 million times in preprocessing, so it has to be fast. 
+- Router: (src/router.cpp/.h) The CSA implementation, that uses the preprocessed data, takes a RouterQuery object and outputs JourneyLeg structs.
+- AppUI: (UI/appUI.cpp/.h) An ImGui/SFML frontend that interacts with backend using the RouterQuerry to JourneyLeg vector interface.
+
+## Program lifecycle
+1. FileManager makes HTTP request to PID, if new data is available, it is downloaded and extracted.
+2. Stop/TransitManager loads data from .txt/.bin files using Parser.
+3. Router is initialized based on preprocessed data.
+4. AppUI takes over with its loop. 
+5. AppUI processes query, submits it to Router, processes its output.
 
 ## Algorithm used
 The only non-trivial algorithm used is the Connection Scan Algorithm, in short CSA, which handles the routing logic itself. It consists of 2 parts – forward scan and backtracking, taking a vector of all available connections. It results in a vector of connection, that are further processed into JourneyLegs structs, which group connections into a way humans know public transport – time and stop when/where they board/disembark the bus and information about the vehicle itself.
@@ -66,15 +87,6 @@ As a result, using data just for the user given day wouldn’t work, as the nigh
 
 To fix this, given user has searched for departure in the night/early morning (0:00 – 5:59), we use a two pointer system, with the time based on the yesterdays (relative to query date) connections, the departures time for connections for the querry given days are moved upward by 86400 seconds = one day, and a virtual connection id is created, for todays connections, it is moved by the size of connections vector (that one is for backtracking to identify the day correctly). This way, we can mostly solve the night problematic (and since this is allowed only for search after midnight, we cant get negative time).
 This solution doesn’t work for the case, when user wants to travel from Monday evening to somewhere, where he can get only by first Tuesday daytime connections (since router only loads time for today and if needed, yesterday), however this is rare enough case, that even official PID Lítačka app doesnt cover it. (In fact, in the Lítačka app, you cant search for departure between 0:00 to 4:00, at least during the day).  
-
-## Program structure by relevant classes and files
-- FileManager (src/DataHandler.cpp/.h): Downloads data using CPR, unzipps files, provides file paths for preprocessing.
-- StopManager (src/preprocessing.cpp/.h): From stops.txt location given by FileManager loads data into Stop structs. 
-- TransitManager: From FileManager paths loads all data related to transit itself into ints respective structs – Routes, Trips, Calendar/CalendarExceptions, Connections. Also saves and loads connections vector into a binary file (shorting load times). <br>
-Why bothering with binary? There are roughly 1.6 million lines in stop_times.txt, parsing it takes 10+ seconds, by loading from binary, the connections load time is negligible. 
-- Parser (src/utils/ParserUtils.h): Used to quickly extract string_views from the csv formatted GTFS files, so loading methods of Stop/Transit manager can work with it quickly – it is called roughly 15 million times in preprocessing, so it has to be fast. 
-- Router: (src/router.cpp/.h) The CSA implementation, that uses the preprocessed data, takes a RouterQuery object and outputs JourneyLeg structs.
-- AppUI: (UI/appUI.cpp/.h) An ImGui/SFML frontend that interacts with backend using the RouterQuerry to JourneyLeg vector interface.
 
 ## Other algorithms considered
 Before starting the programming part, I read a bit about graph oriented solutions, such as Dijkstra’s and its variants and about RAPTOR algorithm. However, Connection Scan Algorithm impressed me in a way, that it looked quite simple to work with, and also its effectivity largely relies on efficient implementation, making it interesting to see how well it works in C++.
