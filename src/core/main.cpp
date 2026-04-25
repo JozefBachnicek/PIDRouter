@@ -12,7 +12,7 @@
 
 void setupConsoleEncoding() {
 #ifdef _WIN32
-    std::system("chcp 65001"); //So win console handles utf8 well
+    std::system("chcp 65001 > NUL"); //So win console handles utf8 well
 #endif
 }
 
@@ -67,7 +67,7 @@ int main() {
         std::cerr << "Error during routes loading" << std::endl;
         return 1;
     }
-    std::cout << "Roads successfully loaded" << std::endl;
+    std::cout << "Routes successfully loaded" << std::endl;
 
     //Load calendar
     if (!cm.loadCalendar(fm.getCalendarFile())) {
