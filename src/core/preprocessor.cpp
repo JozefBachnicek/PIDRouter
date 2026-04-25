@@ -130,7 +130,7 @@ bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 		stopsVector.push_back(newStop);
 
 		if (newStop.nodeID >= 0) {
-			if (newStop.nodeID >= nodeToPlatforms.size()) {
+			if (newStop.nodeID >= static_cast<int>(nodeToPlatforms.size())) {
 				nodeToPlatforms.resize(newStop.nodeID + 1);
 			}
 			nodeToPlatforms[newStop.nodeID].push_back(newStop.internalID);
