@@ -4,7 +4,9 @@
 #include "core/router.h"
 #include "core/preprocessor.h"
 #include <vector>
+#include <string>
 #include "imgui.h"
+
 class AppUI {
 public:
     //Constructor takes what it needs from backend
