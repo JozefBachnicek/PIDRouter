@@ -20,12 +20,13 @@ On picture above, we see the homepage and the red numbers used below for explain
 2.	Arrival search box: same as 1., just for arrival.
 3.	Clean departure button: Pressing this button cleans the departure search bar
 4.	Clean Arrival button: Pressing this button cleans the arrival search bar
-5.	Departure search tips: Here, 5 stops that contain the substring given by user in departure box will be shown
-6.	Arrival search tips: Same as 5, just for arrivals.
-7.	Time selection: User can either type number inside the boxes (nunnumerical typing will be replaced by last valid number) or use the plus/minus buttons to change h/min by 5.
-8.	User can search in the next 10 days, including today.
-9.	User can change the maximal number of transfers.
-10.	By pressing this button, if a valid stop is at 1. and 2., a search for route from stop at 1. to stop at 2. is conducted.
+5.  A swap button, that swaps arrivals and departures.
+6.	Departure search tips: Here, 5 stops that contain the substring given by user in departure box will be shown
+7.	Arrival search tips: Same as 5, just for arrivals.
+8.	Time selection: User can either type number inside the boxes (nunnumerical typing will be replaced by last valid number) or use the plus/minus buttons to change h/min by 5.
+9.	User can search in the next 10 days, including today.
+10.	User can change the maximal number of transfers.
+11.	By pressing this button, if a valid stop is at 1. and 2., a search for route from stop at 1. to stop at 2. is conducted.
 
 ![After search](userdoc2.png "Title")
 
