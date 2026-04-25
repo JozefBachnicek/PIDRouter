@@ -11,6 +11,7 @@
 #include <unordered_set>
 #include <chrono>
 #include <ctime>
+#include <algorithm>
 
 //Initialize state in the constructor
 AppUI::AppUI(Router& r, StopManager& s)
@@ -87,13 +88,16 @@ void AppUI::drawMainWindow() {
 
     ImGui::Begin("Route Planner", nullptr, windowFlags);
     
-    float halfWidth = (ImGui::GetContentRegionAvail().x * 0.5f) - 10.0f;
+    // Give the boxes a little less width to make room for a swap button in the middle
+    float boxWidth = (ImGui::GetContentRegionAvail().x - SWAPBUTTONX) * 0.5f; //half minus button size
 
     // --- DEPARTURE SEARCH ---
-    DrawStopSearchBox("LeftColumn", "Departure", ImVec2(halfWidth, 180),
+    DrawStopSearchBox("LeftColumn", "Departure", ImVec2(boxWidth, 180),
         depSearchBuf, sizeof(depSearchBuf),
         filteredDepStops, departureStopID, sm);
 
+    ImGui::SameLine();
+    drawSwapButton();
     ImGui::SameLine();
 
     // --- ARRIVAL SEARCH ---
@@ -187,6 +191,21 @@ void AppUI::DrawStopSearchBox(
 
     ImGui::PopID();
     ImGui::EndChild();
+}
+
+void AppUI::drawSwapButton() {
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 25.0f);
+
+    if (ImGui::Button("<->##SwapButton", ImVec2(40, 30))) {
+        //swap internal IDS
+        std::swap(departureStopID, arrivalStopID);
+
+        //swap user typed texts
+        std::swap(depSearchBuf, arrSearchBuf);
+
+        //swap filtered stops
+        std::swap(filteredDepStops, filteredArrStops);
+    }
 }
 
 void AppUI::drawTimeSelection(){
@@ -317,7 +336,12 @@ void AppUI::drawResults() {
         ImGui::PushID(static_cast<int>(i));
 
         //Box for each leg
-        ImGui::BeginChild("LegBox", ImVec2(0, 80), true);
+        //Make it with height for 3 lines of text.
+        float lineH = ImGui::GetTextLineHeightWithSpacing();
+        ImGuiStyle& style = ImGui::GetStyle();
+        // Add frame padding and spacing between items to make the box roomy enough.
+        float boxHeight = lineH * 3.0f + style.FramePadding.y * 2.0f + style.ItemSpacing.y * 2.0f;
+        ImGui::BeginChild("LegBox", ImVec2(0.0f, boxHeight), true);
 
         //Top row: Times and Vehicle
         ImGui::Text("%s - %s (%d min)",

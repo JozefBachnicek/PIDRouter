@@ -16,6 +16,9 @@ public:
     void run();
 
 private:
+    //Constants
+    const float SWAPBUTTONX = 50.0f;
+    
     //Routing logic backend references
     Router& router;
     StopManager& sm;
@@ -66,16 +69,17 @@ private:
         int& selectedStopID,
         StopManager& sm
     );
+    void drawSwapButton(); //Swaps departure and arrival
     
     void drawTimeSelection(); //Draws the hours and minutes selection
     void drawDateSelection(); //Draws the day selection
 
-    JourneyQuerry createQuerry(int h, int m, int s);
-    void drawFindButton();
+    JourneyQuerry createQuerry(int h, int m, int s);  //Creates the querry for given time, using AppUIs saved data
+    void drawFindButton();    //Button for user to call a querry
 
-    void drawResults();
+    void drawResults();         //Drawing results
     
-    void drawNextRouteButton();
+    void drawNextRouteButton();         //Calling the next departure route
 };
 
 #endif // APP_UI_H
