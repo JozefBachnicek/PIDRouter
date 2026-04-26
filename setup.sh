@@ -1,4 +1,4 @@
-#!/bin/bash
+﻿#!/bin/bash
 
 set -e
 
@@ -15,13 +15,13 @@ if [ "$OS" = "ubuntu" ] || [ "$OS" = "debian" ]; then
     sudo apt install -y git cmake ninja-build build-essential \
     libx11-dev libxrandr-dev libxcursor-dev libxi-dev libudev-dev \
     libgl1-mesa-dev libflac-dev libvorbis-dev libopenal-dev \
-    libssl-dev libfreetype-dev libcurl4-openssl-dev
+    libssl-dev libfreetype-dev libcurl4-openssl-dev unzip
 
 elif [ "$OS" = "fedora" ]; then
     sudo dnf install -y git cmake ninja-build gcc-c++ \
     libX11-devel libXrandr-devel libXcursor-devel libXi-devel systemd-devel \
     mesa-libGL-devel flac-devel libvorbis-devel openal-soft-devel \
-    openssl-devel freetype-devel libcurl-devel
+    openssl-devel freetype-devel libcurl-devel unzip
 fi
 
 echo "[2/2] Starting CMake configuration..."

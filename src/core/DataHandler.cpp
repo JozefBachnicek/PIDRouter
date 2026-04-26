@@ -67,31 +67,31 @@ bool FileManager::syncData() {
     return false;
 }
 void FileManager::extractData() {
-    //If directory for extracted files doesnt exist, create it
-    fs::create_directories(extractedFolderPath);
+    //Ensure directory exists 
+    std::filesystem::create_directories(extractedFolderPath);
     std::cout << "Extracting files..." << std::endl;
 
-    //Using OS calls to avoid using libraries (wasnt able to multiplatform the libraries)
-    std::string command = "tar -xf \"" + zipDataPath.string() +
-        "\" -C \"" + extractedFolderPath.string() + "\"";
-
+    std::string command;
+#ifdef _WIN32
+    command = "tar -xf \"" + zipDataPath.string() + "\" -C \"" + extractedFolderPath.string() + "\"";
     for (const auto& name : needed) {
         command += " " + name;
     }
-
-    // Redirect stderr
-#ifdef _WIN32
     command += " 2>NUL";
 #else
-    command += " 2>/dev/null";
+    // Linux: Using unzip to extract the WHOLE archive
+    // -o = overwrite existing files
+    // -d = destination directory
+    command = "unzip -o \"" + zipDataPath.string() + "\" -d \"" + extractedFolderPath.string() + "\"";
 #endif
-    //Execute command
+
+    // Execute command
     int result = std::system(command.c_str());
 
     if (result == 0) {
-        std::cout << "Success! Needed files extracted to: " << extractedFolderPath << std::endl;
+        std::cout << "Success! Files extracted to: " << extractedFolderPath << std::endl;
     }
     else {
-        std::cerr << "Warning: Some files may not have extracted correctly." << std::endl;
+        std::cerr << "Warning: Extraction process returned error code " << result << std::endl;
     }
 }

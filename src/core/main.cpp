@@ -26,6 +26,7 @@ int main() {
     //Create all the needed paths for the project
     
     auto dataPath = Project::GetDataPath();
+
     FileManager fm(dataPath);
 
     std::filesystem::path zipFile = fm.getZipDataPath();
@@ -39,14 +40,16 @@ int main() {
 
     //If data wasnt changed, nothing happens
     //If data changed, extract them
-    if (wasChanged) {
-        //Extract from zip and preprare data
+    bool needsExtraction = wasChanged || !std::filesystem::exists(fm.getStopFile());
+
+    if (needsExtraction) {
         try {
+            std::cout << "Main called extracting data" << std::endl;
             fm.extractData();
         }
         catch (const std::exception& e) {
             std::cerr << "Error during zip extraction: " << e.what() << std::endl;
-            return 1;
+            return 1;    
         }
     }
     
