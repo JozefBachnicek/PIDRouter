@@ -130,14 +130,14 @@ void AppUI::drawMainWindow() {
 
     ImGui::Separator();
     drawFindButton(); //Draws find button, creates the querry
+    ImGui::SameLine();
+    if (!currentRoute.empty()) {
+        drawNextRouteButton();
+    }
     ImGui::Separator();
 
     //Draw results
     drawResults();
-
-    if (!currentRoute.empty()) {
-        drawNextRouteButton();
-    }
     
     ImGui::End();
 }
