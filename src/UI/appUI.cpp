@@ -126,7 +126,11 @@ void AppUI::drawMainWindow() {
         }
     }
     
-    ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10);   //Draws transfer logic
+    //Draws the slider for transfers
+    if (ImGui::SliderInt("Max Transfers", &maxTransfers, 0, 10)) {
+        searchCompleted = false;
+        currentRoute.clear();
+    }
 
     ImGui::Separator();
     drawFindButton(); //Draws find button, creates the querry
@@ -169,6 +173,9 @@ void AppUI::DrawStopSearchBox(
         searchBuf[0] = '\0';
         filteredStops.clear();
         selectedStopID = -1;
+
+        searchCompleted = false;
+        currentRoute.clear();
     }
 
     // ListBox Selection
@@ -184,6 +191,7 @@ void AppUI::DrawStopSearchBox(
                 snprintf(searchBuf, bufSize, "%s", s.commonName.c_str());
                 searchBuf[bufSize - 1] = '\0';
                 sm.filterStops(searchBuf, filteredStops);
+
             }
         }
         ImGui::EndListBox();
@@ -205,6 +213,10 @@ void AppUI::drawSwapButton() {
 
         //swap filtered stops
         std::swap(filteredDepStops, filteredArrStops);
+
+        //Invalidate
+        searchCompleted = false;
+        currentRoute.clear();
     }
 }
 
@@ -216,6 +228,9 @@ void AppUI::drawTimeSelection(){
     if (ImGui::InputInt("Hour", &departureHour, 1)) { //Steps by 1 hour
         if (departureHour > 23) departureHour = 0;
         if (departureHour < 0) departureHour = 23;
+
+        searchCompleted = false;
+        currentRoute.clear();
     }
 
     ImGui::SameLine();
@@ -224,6 +239,9 @@ void AppUI::drawTimeSelection(){
     if (ImGui::InputInt("Min", &departureMinute, 5)) { //Steps by 5 minutes
         if (departureMinute > 59) departureMinute = 0;
         if (departureMinute < 0) departureMinute = 55;
+
+        searchCompleted = false;
+        currentRoute.clear();
     }
 }
 
@@ -239,6 +257,8 @@ void AppUI::drawDateSelection() {
             // Draw the selectable item
             if (ImGui::Selectable(dateLabels[i].c_str(), isSelected)) {
                 selectedDateIndex = i; // Update selection if clicked
+                searchCompleted = false;
+                currentRoute.clear();
             }
 
             // Keep focus on the selected item
@@ -246,6 +266,7 @@ void AppUI::drawDateSelection() {
                 ImGui::SetItemDefaultFocus();
             }
         }
+
         ImGui::EndCombo();
     }
 }

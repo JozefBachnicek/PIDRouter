@@ -444,12 +444,17 @@ std::vector<connection> Router::connectionScan(const JourneyQuerry & querry) {
 
                 //We must have stayed at the trip
                 bool foundPrevLeg = false;
-                //Iterating backwards in connections until we find next with the same tripID
+
+                //Iterating backwards following the trip
                 for (int j = actualIndex - 1; j >= 0; --j) {
-                    if (connectionsVector[j].tripID == currentTrip && connectionsVector[j].arrivalStopID == prevStop) {
-                        stepConnIndex = j + (stepIsShifted ? connCount : 0);
-                        foundPrevLeg = true;
-                        break;
+                    if (connectionsVector[j].tripID == currentTrip) {
+
+                        //Sanity time check
+                        if (connectionsVector[j].arrivalTime <= unshiftedC.departureTime) {
+                            stepConnIndex = j + (stepIsShifted ? connCount : 0);
+                            foundPrevLeg = true;
+                            break;
+                        }
                     }
                 }
 
