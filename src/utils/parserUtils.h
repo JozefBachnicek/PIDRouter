@@ -44,12 +44,12 @@ private:
     //Removes lead/trail whitespaces and quotes
     static std::string_view trimView(std::string_view field) {
         //Trim leading whitespaces
-        while (!field.empty() && (field.front() == ' ' || field.front() == '\t' || field.front() == '\r' || field.front() == '\n')) {
+        while (!field.empty() && std::isspace(static_cast<unsigned char>(field.front()))) {
             field.remove_prefix(1);
         }
 
         //Trim trailing whitespaces
-        while (!field.empty() && (field.back() == ' ' || field.back() == '\t' || field.back() == '\r' || field.back() == '\n')) {
+        while (!field.empty() && std::isspace(static_cast<unsigned char>(field.back()))) {
             field.remove_suffix(1);
         }
 

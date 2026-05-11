@@ -7,7 +7,7 @@
 
 class StringUtils {
 public:
-    //Translation table of all non UTF8 characters into UF8 characters
+    //Translation table of all non UTF8 characters into UTF8 characters
     inline static const std::unordered_map<std::string, std::string> translationTable = {
     {"\xC3\x81","a"}, {"\xC3\xA1","a"}, {"\xC4\x8C","c"}, {"\xC4\x8D","c"},
     {"\xC4\x8E","d"}, {"\xC4\x8F","d"}, {"\xC3\x89","e"}, {"\xC3\xA9","e"},
