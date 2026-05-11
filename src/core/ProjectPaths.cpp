@@ -26,19 +26,7 @@ namespace Project {
     }
 
     const fs::path& GetRoot() {
-        static fs::path root = []() {
-            fs::path check = GetExecutableLocation();
-
-            // Walk up until we find a marker file
-            while (check.has_parent_path()) {
-                // Check for a marker you know exists at the root
-                if (fs::exists(check / "CMakeLists.txt")) {
-                    return fs::canonical(check);
-                }
-                check = check.parent_path();
-            }
-            return fs::current_path(); // Last resort
-            }();
+        static fs::path root = GetExecutableLocation();
         return root;
     }
 
