@@ -16,6 +16,8 @@
 #include "utils/timeutils.h"
 #include "utils/stringUtils.h"
 
+//Why pragma? To ensure no padding is added for cpu optimisation while saving for binary
+//This ensures that is always takes 20 bytes (in current version) no matter the environment.
 #pragma pack(push, 1)
 
 //Has to be plain type to enable saving to binary!!!
