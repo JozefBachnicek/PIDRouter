@@ -48,6 +48,9 @@ for more, see official GTFS documentation
 - stop_times.txt – Contains data about every vehicle movement at each stop (vehicle trip id, arrival/departure time, is for passengers to board/disembark). Ordered in a way, that each vehicle trip from start to end has its stops in order and uninterrupted. Connections and connections vector are built from this file.
 - *(Not used) transfers.txt – contains more detailed transfer times at railway stations and between selected trips. *
 
+## Control data
+Control data isn't provided by myself, you can use any other public routing engine such as PID Lítačka, Google Maps, idos.cz etc. There might be some small differences due to transfer logic, see 'Known Issues/Possible Improvements' at the end.
+
 ## Program structure by relevant classes and files
 - FileManager (src/DataHandler.cpp/.h): Downloads data using CPR, unzipps files, provides file paths for preprocessing.
 - StopManager (src/preprocessing.cpp/.h): From stops.txt location given by FileManager loads data into Stop structs. 
