@@ -53,8 +53,10 @@ int main() {
         }
     }
     
+    GTFSSizes pragueConfig; //Struct with all the vector sizes that can be expected
+    
     //Generate the stopmanager - that is done always
-    StopManager stopManager;
+    StopManager stopManager(pragueConfig);
 
     if (!stopManager.loadStops(fm.getStopFile())) {
         //Loading stops failed for whatever reason, throw error
@@ -63,7 +65,7 @@ int main() {
     }
     std::cout << "Stops successfully loaded" << std::endl;
 
-    TransitManager cm;
+    TransitManager cm(pragueConfig);
 
     //Load Routes
     if (!cm.loadRoutes(fm.getRoutesFile())) {

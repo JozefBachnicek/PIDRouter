@@ -21,8 +21,8 @@ bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 
 	//Each line is a separately saved stop
 	//They are grouped together by nodeID
-	stopsVector.reserve(20000);
-	gtfsToInternal.reserve(20000); //Roughly 19000 stops in Prague
+	stopsVector.reserve(vectorSizes.expectedStops);
+	gtfsToInternal.reserve(vectorSizes.expectedStops); 
 	while (getline(stopStream, line)) {
 		if (line.empty()) continue; //Empty line is skipped
 
@@ -395,8 +395,8 @@ bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 	if (!std::getline(tripsStream, line)) return false;
 
 	//There are roughly 86000 trips in the file 
-	tripsVector.reserve(90000);
-	tripGtfsToInternal.reserve(90000);
+	tripsVector.reserve(vectorSizes.expectedTrips);
+	tripGtfsToInternal.reserve(vectorSizes.expectedTrips);
 
 	std::string tempRouteId;
 	std::string tempServiceId;
@@ -470,7 +470,7 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 	int lastDepartureTime = -1;
 
 	//The file has ~1.6M lines
-	connectionsVector.reserve(1600000);
+	connectionsVector.reserve(vectorSizes.expectedConnections);
 
 	//Skip Header
 	if (!std::getline(connStream, line)) return false;
@@ -558,9 +558,7 @@ bool TransitManager::saveConnectionsBinary(const std::filesystem::path& binPath)
 }
 
 bool TransitManager::loadConnectionsBinary(const std::filesystem::path& binPath) {
-	constexpr size_t MAX_SAFE_CONNECTIONS = 10000000; //Prague has ~1.6m, so 10m is surely too much
-    constexpr size_t MIN_SAFE_CONNECTIONS = 100000; //Prague has ~1.6m, so 100000 is too little
-
+	
 
     std::ifstream in(binPath, std::ios::binary);
 
@@ -573,10 +571,10 @@ bool TransitManager::loadConnectionsBinary(const std::filesystem::path& binPath)
     if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return false;
 
     //Sanity check to prevent bad alloc if file is corrupted
-    if ((cSize > MAX_SAFE_CONNECTIONS) || (MIN_SAFE_CONNECTIONS > cSize)) { //Prague has roughly 1,6m 
-        std::cerr << "Binary file header looks corrupted!" << std::endl;
-        return false;
-    }
+	if ((cSize > vectorSizes.maxSafeConnections) || (vectorSizes.minSafeConnections > cSize)) {
+		std::cerr << "Binary file header looks corrupted!" << std::endl;
+		return false;
+	}
 
     connectionsVector.resize(cSize);
     if (cSize > 0) {

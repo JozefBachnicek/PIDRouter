@@ -20,6 +20,18 @@
 //This ensures that is always takes 20 bytes (in current version) no matter the environment.
 #pragma pack(push, 1)
 
+//Predefined values are for Prague.
+struct GTFSSizes {
+	// Rough upper bounds sizes for vector reservations
+	size_t expectedStops = 20000;
+	size_t expectedTrips = 90000;
+	size_t expectedConnections = 1600000;
+
+	// Safety bounds for binary loading (real number is ~1,6 million)
+	size_t minSafeConnections = 100000;
+	size_t maxSafeConnections = 10000000;
+};
+
 //Has to be plain type to enable saving to binary!!!
 struct connection
 {
@@ -104,8 +116,10 @@ struct route {
 };
 
 class StopManager {
-
 public:
+
+	StopManager(const GTFSSizes & s = GTFSSizes()) : vectorSizes(s) {}
+
 	/// <summary>
 	/// Loads stops into the manager from stops.txt file, which is in GTFS (prague) format.
 	/// </summary>
@@ -152,6 +166,8 @@ public:
 		return nodeToPlatforms;
 	}
 private:
+	GTFSSizes vectorSizes; // Stores default sizes for vectors to reserve
+	
 	std::vector<stop> stopsVector; //internalID to stop mapping
 	std::unordered_map<std::string, int> gtfsToInternal; //GTFS name to internalID mapping
 
@@ -161,6 +177,8 @@ private:
 
 class TransitManager {
 public:
+	TransitManager(const GTFSSizes& s = GTFSSizes()) : vectorSizes(s) {}
+
 	//--------------Routes----------
 	
 	/// <summary>
@@ -283,6 +301,8 @@ public:
 
 
 private:
+	GTFSSizes vectorSizes;
+	
 	//Route
 	std::vector<route> routeVector;									//Routeinternal to route mapping
 	std::unordered_map<std::string, int> routegtfsToInternal;		//RouteGTFS to internal mapping
