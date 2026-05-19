@@ -239,6 +239,14 @@ void StopManager::filterStops(std::string_view buffer, std::vector<int>& targetL
 }
 
 bool TransitManager::loadRoutes(const std::filesystem::path& routeFilePath) {
+	
+	struct RouteColumns {
+		int route_id = -1;
+		int route_short_name = -1;
+		int route_type = -1;
+		int route_color = -1;
+	};
+
 	std::ifstream routeStream(routeFilePath);
 
 	//Check if file opened successfully
@@ -248,9 +256,21 @@ bool TransitManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 	}
 
 	std::string line;
-	//Empty read header line, if file is empty, return error
+
+	//Read header line, if empty, return error
 	if (!std::getline(routeStream, line)) {
 		return false;
+	}
+
+	//Parse the header names to work with
+	auto headers = Parser::parseCsvLine(line);
+	RouteColumns cols;
+
+	for (int i = 0; i < static_cast<int>(headers.size()); ++i) {
+		if (headers[i] == "route_id") cols.route_id = i;
+		else if (headers[i] == "route_short_name") cols.route_short_name = i;
+		else if (headers[i] == "route_type") cols.route_type = i;
+		else if (headers[i] == "route_color") cols.route_color = i;
 	}
 
 	//Each line is a separate route
@@ -259,28 +279,35 @@ bool TransitManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 
 		auto data = Parser::parseCsvLine(line);
 		if (data.empty()) continue;
-		if (data.size() < 11) continue; //Invalid line
 
-		//File structure
-		//route_id, agency_id, route_short_name, route_long_name, route_type, route_url, route_color, route_text_color, is_night, is_regional, is_substitute_transport
 		route newRoute;
 
-		//data[0] - routeID
-		newRoute.routeGtfsID = data[0];
-		
-		//data[2] - route short name, or as people know it, (A, 22, 187)...
-		newRoute.routeShortName = data[2];
-		
-		//Data[4] - route type, see more at GTFS reference (train/bus/ferry/whatever)
+		// route_id (Mandatory)
+		if (cols.route_id >= data.size() || data[cols.route_id].empty()) continue;
+		newRoute.routeGtfsID = data[cols.route_id];
+
+		// route_short_name
+		if (cols.route_short_name < data.size()) {
+			newRoute.routeShortName = data[cols.route_short_name];
+		}
+
+		// route_type
 		try {
-			if (!data[4].empty()) newRoute.routeType = std::stoi(std::string(data[4]));
+			if (cols.route_type < data.size() && !data[cols.route_type].empty()) {
+				newRoute.routeType = std::stoi(std::string(data[cols.route_type]));
+			}
 		}
 		catch (...) {
 			newRoute.routeType = -1;
 		}
 
-		//data[6] is routecolor
-		newRoute.routeColor = (!data[6].empty()) ? std::string(data[6]) : "FFFFFF";
+		// route_color
+		if (cols.route_color < data.size() && !data[cols.route_color].empty()) {
+			newRoute.routeColor = std::string(data[cols.route_color]);
+		}
+		else {
+			newRoute.routeColor = "FFFFFF"; // Default fallback
+		}
 
 		//Append it to the rest of routes
 		newRoute.internalID = static_cast<int>(routeVector.size());
@@ -288,6 +315,7 @@ bool TransitManager::loadRoutes(const std::filesystem::path& routeFilePath) {
 
 		routeVector.push_back(newRoute);
 	}
+
 	//Everything is alright 
 	return true;
 }
@@ -303,6 +331,15 @@ int TransitManager::getRouteInternalID(const std::string& gtfsID) const {
 }
 
 bool TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath) {
+
+	struct CalendarColumns {
+		int service_id = -1;
+		int monday = -1, tuesday = -1, wednesday = -1, thursday = -1;
+		int friday = -1, saturday = -1, sunday = -1;
+		int start_date = -1;
+		int end_date = -1;
+	};
+
 	std::ifstream calendarStream(calendarFilePath);
 
 	//Check if file opened successfully
@@ -313,60 +350,85 @@ bool TransitManager::loadCalendar(const std::filesystem::path& calendarFilePath)
 
 	std::string line;
 
-	//Empty read header line, if file is empty, return error
+	//Read header line, if file is empty, return error
 	if (!std::getline(calendarStream, line)) {
 		return false;
 	}
 
-	//Each line is a separate route
+	//Parse the header names to work with
+	auto headers = Parser::parseCsvLine(line);
+	CalendarColumns cols;
+
+	for (int i = 0; i < static_cast<int>(headers.size()); ++i) {
+		if (headers[i] == "service_id") cols.service_id = i;
+		else if (headers[i] == "monday") cols.monday = i;
+		else if (headers[i] == "tuesday") cols.tuesday = i;
+		else if (headers[i] == "wednesday") cols.wednesday = i;
+		else if (headers[i] == "thursday") cols.thursday = i;
+		else if (headers[i] == "friday") cols.friday = i;
+		else if (headers[i] == "saturday") cols.saturday = i;
+		else if (headers[i] == "sunday") cols.sunday = i;
+		else if (headers[i] == "start_date") cols.start_date = i;
+		else if (headers[i] == "end_date") cols.end_date = i;
+	}
+
+	//Each line is a separate service calendar
 	while (getline(calendarStream, line)) {
-		if (line.empty()) continue; //Empty line is skipped
+		if (line.empty()) continue;
 
 		auto data = Parser::parseCsvLine(line);
 		if (data.empty()) continue;
-		if (data.size() < 10) continue; //Invalid line
-
-		//File structure
-		//service_id, monday, tuesday, wednesday, thursday, friday, saturday, sunday, start_date, end_date
 
 		serviceCalendar newService;
 
-		//data[0] - serviceID
-		newService.serviceGtfsId = data[0];
+		// service_id
+		if (cols.service_id >= data.size() || data[cols.service_id].empty()) continue;
+		newService.serviceGtfsId = data[cols.service_id];
 
-		//Data[1:8] are days in the week
+		// Days of the week
+		int dayCols[7] = { cols.monday, cols.tuesday, cols.wednesday, cols.thursday, cols.friday, cols.saturday, cols.sunday };
 		for (int i = 0; i < 7; i++) {
-			newService.days[i] = (data[i + 1] == "1");
+			if (dayCols[i] != -1 && dayCols[i] < data.size()) {
+				newService.days[i] = (data[dayCols[i]] == "1");
+			}
 		}
 
-		//Data[8] - date from
+		// start_date
 		try {
-			if (!data[8].empty()) newService.startDate = std::stoi(std::string(data[8]));
+			if (cols.start_date < data.size() && !data[cols.start_date].empty()) {
+				newService.startDate = std::stoi(std::string(data[cols.start_date]));
+			}
 		}
-		catch (...) {
-			return false;
-		}
+		catch (...) { return false; } // Fatal calendar error
 
-		//Data[9] - date til
+		// end_date
 		try {
-			if (!data[9].empty()) newService.endDate = std::stoi(std::string(data[9]));
+			if (cols.end_date < data.size() && !data[cols.end_date].empty()) {
+				newService.endDate = std::stoi(std::string(data[cols.end_date]));
+			}
 		}
-		catch (...) {
-			return false;
-		}
+		catch (...) { return false; } // Fatal calendar error
 
-		//Append it to the rest of routes
+		//Append it to the rest of calendars
 		newService.internalServiceID = static_cast<int>(calendarVector.size());
 		calendarGtfsToInternal[newService.serviceGtfsId] = newService.internalServiceID;
 
 		calendarVector.push_back(newService);
 	}
 	calendarExceptions.resize(calendarVector.size());
+
 	//Everything is alright 
 	return true;
 }
 
 bool TransitManager::loadCalendarDates(const std::filesystem::path& calendarDatesPath) {
+	//Struct to save the data columns
+	struct DateColumns {
+		int service_id = -1;
+		int date = -1;
+		int exception_type = -1;
+	};
+
 	std::ifstream datesStream(calendarDatesPath);
 
 	if (!datesStream.is_open()) {
@@ -380,24 +442,39 @@ bool TransitManager::loadCalendarDates(const std::filesystem::path& calendarDate
 	//Skip header, if empty, throw error
 	if (!std::getline(datesStream, line)) return false;
 
+	//Parse the header names to work with
+	auto headers = parser.parseCsvLine(line);
+	DateColumns cols;
+
+	for (int i = 0; i < static_cast<int>(headers.size()); ++i) {
+		if (headers[i] == "service_id") cols.service_id = i;
+		else if (headers[i] == "date") cols.date = i;
+		else if (headers[i] == "exception_type") cols.exception_type = i;
+	}
+
 	while (std::getline(datesStream, line)) {
 		if (line.empty()) continue;
 
 		auto data = parser.parseCsvLine(line);
-		if (data.size() < 3) continue;
+		if (data.empty()) continue;
 
-		//File structure: service_id, date, exception_type
-		std::string serviceGtfsId(data[0]);
+		//service_id
+		if (cols.service_id >= data.size() || data[cols.service_id].empty()) continue;
+		std::string serviceGtfsId(data[cols.service_id]);
 
 		//Find internalService ID
 		int internalServiceID = getServiceInternalID(serviceGtfsId);
-        if (internalServiceID == -1) continue;
+		if (internalServiceID == -1) continue;
 
-		// Create the exception
+		//Create the exception
 		serviceException newException;
 		try {
-			newException.exceptionDate = std::stoi(std::string(data[1]));
-			newException.exceptionType = std::stoi(std::string(data[2]));
+			if (cols.date < data.size() && !data[cols.date].empty()) {
+				newException.exceptionDate = std::stoi(std::string(data[cols.date]));
+			}
+			if (cols.exception_type < data.size() && !data[cols.exception_type].empty()) {
+				newException.exceptionType = std::stoi(std::string(data[cols.exception_type]));
+			}
 		}
 		catch (...) {
 			continue; //Skip malformed lines
