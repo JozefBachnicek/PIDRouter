@@ -488,6 +488,14 @@ bool TransitManager::loadCalendarDates(const std::filesystem::path& calendarDate
 }
 
 bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
+	//Struct to save the data columns
+	struct TripColumns {
+		int route_id = -1;
+		int service_id = -1;
+		int trip_id = -1;
+		int trip_headsign = -1;
+	};
+
 	std::ifstream tripsStream(tripsFilePath);
 
 	if (!tripsStream.is_open()) {
@@ -500,6 +508,17 @@ bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 	//Skip header, if empty, throw error
 	if (!std::getline(tripsStream, line)) return false;
 
+	//Parse the header names to work with
+	auto headers = Parser::parseCsvLine(line);
+	TripColumns cols;
+
+	for (int i = 0; i < static_cast<int>(headers.size()); ++i) {
+		if (headers[i] == "route_id") cols.route_id = i;
+		else if (headers[i] == "service_id") cols.service_id = i;
+		else if (headers[i] == "trip_id") cols.trip_id = i;
+		else if (headers[i] == "trip_headsign") cols.trip_headsign = i;
+	}
+
 	//There are roughly 86000 trips in the file 
 	tripsVector.reserve(vectorSizes.expectedTrips);
 	tripGtfsToInternal.reserve(vectorSizes.expectedTrips);
@@ -511,18 +530,17 @@ bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 		if (line.empty()) continue;
 
 		auto data = Parser::parseCsvLine(line);
-		if (data.size() < 10) continue;
+		if (data.empty()) continue;
 
-		//File structure
-		//route_id, service_id, trip_id, trip_headsign, trip_short_name, direction_id, 
-		//block_id, shape_id, wheelchair_accessible, bikes_allowed, exceptional, sub_agency_id, headsign_icons
-		
-		Trip newTrip;
-		
-		//data[0] is gtfs routeId, save only the integer (we already loaded routes)
-		tempRouteId = data[0];
-		//data[1] is service id, matching the trip to a service (and therefore when it runs)
-		tempServiceId = data[1];
+		// Ensure mandatory columns exist in this row
+		if (cols.route_id >= data.size() || data[cols.route_id].empty() ||
+			cols.service_id >= data.size() || data[cols.service_id].empty() ||
+			cols.trip_id >= data.size() || data[cols.trip_id].empty()) {
+			continue;
+		}
+
+		tempRouteId = data[cols.route_id];
+		tempServiceId = data[cols.service_id];
 
 		int intRouteId = getRouteInternalID(tempRouteId);
 		int intServiceId = getServiceInternalID(tempServiceId);
@@ -530,16 +548,16 @@ bool TransitManager::loadTrips(const std::filesystem::path& tripsFilePath) {
 		// If either the route or the service doesn't exist, this trip is invalid
 		if (intRouteId == -1 || intServiceId == -1) continue;
 
+		Trip newTrip;
 		newTrip.routeId = intRouteId;
 		newTrip.serviceId = intServiceId;
+		newTrip.tripGtfs = data[cols.trip_id];
 
-		//data[2] is gtfs id of the given trip
-		newTrip.tripGtfs = data[2];
+		// Headsign (Destination string)
+		if (cols.trip_headsign < data.size() && !data[cols.trip_headsign].empty()) {
+			newTrip.headsign = data[cols.trip_headsign];
+		}
 
-		//Data[3] - destination of the vehicle ("sign at top of the tram")
-		newTrip.headsign = data[3];
-
-		
 		//Append it to the rest of trips
 		newTrip.internalID = static_cast<int>(tripsVector.size());
 		tripGtfsToInternal[newTrip.tripGtfs] = newTrip.internalID;
@@ -559,17 +577,41 @@ void TransitManager::printConnection(connection con) {
 
 }
 
-bool TransitManager::loadConnections(const std::filesystem::path & connectionsFile, StopManager& sm) {
-		
+bool TransitManager::loadConnections(const std::filesystem::path& connectionsFile, StopManager& sm) {
+	//Struct to save the data columns
+	struct StopTimeColumns {
+		int trip_id = -1;
+		int arrival_time = -1;
+		int departure_time = -1;
+		int stop_id = -1;
+		int pickup_type = -1;
+		int drop_off_type = -1;
+	};
+
 	std::ifstream connStream(connectionsFile);
 
 	if (!connStream.is_open()) {
-		std::cout << "Error: Could not open trips.txt at " << connectionsFile << std::endl;
+		std::cout << "Error: Could not open stop_times.txt at " << connectionsFile << std::endl;
 		return false;
 	}
 
 	std::string line;
 
+	//Read Header
+	if (!std::getline(connStream, line)) return false;
+
+	//Parse the header names to work with
+	auto headers = Parser::parseCsvLine(line);
+	StopTimeColumns cols;
+
+	for (int i = 0; i < static_cast<int>(headers.size()); ++i) {
+		if (headers[i] == "trip_id") cols.trip_id = i;
+		else if (headers[i] == "arrival_time") cols.arrival_time = i;
+		else if (headers[i] == "departure_time") cols.departure_time = i;
+		else if (headers[i] == "stop_id") cols.stop_id = i;
+		else if (headers[i] == "pickup_type") cols.pickup_type = i;
+		else if (headers[i] == "drop_off_type") cols.drop_off_type = i;
+	}
 
 	int currentTripInternalId = -1;
 	int lastStopInternal = -1;
@@ -578,21 +620,22 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 	//The file has ~1.6M lines
 	connectionsVector.reserve(vectorSizes.expectedConnections);
 
-	//Skip Header
-	if (!std::getline(connStream, line)) return false;
-
-
 	//Loading line by line, connection is between two lines itself (skipping technical points)
 	while (std::getline(connStream, line)) {
 		if (line.empty()) continue;
 
-		//File structure
-		//trip_id, arrival_time, departure_time, stop_id, stop_sequence, stop_headsign, pickup_type, drop_off_type, shape_dist_traveled, trip_operation_type, bikes_allowed, stop_icons, headsign_icons
 		auto data = Parser::parseCsvLine(line);
-		if (data.size() < 8) continue;
+		if (data.empty()) continue;
 
-		//data[0] has the string gtfsID
-		int thisLineTripId = getTripInternalID(std::string(data[0]));
+		// Ensure mandatory columns exist in this row
+		if (cols.trip_id >= data.size() || data[cols.trip_id].empty() ||
+			cols.arrival_time >= data.size() || data[cols.arrival_time].empty() ||
+			cols.departure_time >= data.size() || data[cols.departure_time].empty() ||
+			cols.stop_id >= data.size() || data[cols.stop_id].empty()) {
+			continue;
+		}
+
+		int thisLineTripId = getTripInternalID(std::string(data[cols.trip_id]));
 		if (thisLineTripId == -1) continue;
 
 		//Trip changed, we are on a new one, reset current, there in no last
@@ -601,20 +644,22 @@ bool TransitManager::loadConnections(const std::filesystem::path & connectionsFi
 			lastStopInternal = -1;
 		}
 
-		//Data[1] and data[2] are arrival and departure times to the stop
-		int arrTime = GTFSTimeToSecFast(data[1]);
-		int depTime = GTFSTimeToSecFast(data[2]);
-
-		//data[3] is the gtfs stop index
-		int stopIdx = sm.getInternalID(std::string(data[3]));
+		int arrTime = GTFSTimeToSecFast(data[cols.arrival_time]);
+		int depTime = GTFSTimeToSecFast(data[cols.departure_time]);
+		int stopIdx = sm.getInternalID(std::string(data[cols.stop_id]));
 
 		if (stopIdx < 0) continue; // -1 or -2 means invalid/missing stop, skip it
 
-		// data[6] and 7 are for checking if we can pick up/drop off
-		std::string_view pickupType = data[6];
-		std::string_view dropOffType = data[7];
-		bool canPickup = (pickupType != "1");
-		bool canDropOff = (dropOffType != "1");
+		//Safely check if we can pick up / drop off
+		bool canPickup = true;
+		if (cols.pickup_type < data.size() && data[cols.pickup_type] == "1") {
+			canPickup = false;
+		}
+
+		bool canDropOff = true;
+		if (cols.drop_off_type < data.size() && data[cols.drop_off_type] == "1") {
+			canDropOff = false;
+		}
 
 		//If it is a technical point, skip it (it will be picked up by the next one)
 		if (!canPickup && !canDropOff) {
