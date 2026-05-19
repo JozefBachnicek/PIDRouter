@@ -3,9 +3,21 @@
 #include <algorithm>
 
 bool StopManager::loadStops(const std::filesystem::path& stopFile) {
+	//Saves the data columns
+	struct StopColumns {
+		int stop_id = -1;
+		int stop_name = -1;
+		int stop_lat = -1;
+		int stop_lon = -1;
+		int zone_id = -1;
+		int location_type = -1;
+		int platform_code = -1;
+		int asw_node_id = -1;
+		int asw_stop_id = -1;
+		int zone_region_type = -1;
+	};
 
 	std::ifstream stopStream(stopFile);
-
 	//Check if file opened successfully
 	if (!stopStream.is_open()) {
 		std::cout << "Error: Could not open stops.txt at " << stopFile << std::endl;
@@ -14,9 +26,26 @@ bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 
 	std::string line;
 
-	//Empty read header line, if file is empty, return error
+	//Read header line, if empty, throw error
 	if (!std::getline(stopStream, line)) {
 		return false;
+	}
+
+	//Parse the header names to works with
+	auto headers = Parser::parseCsvLine(line);
+	StopColumns cols;
+
+	for (int i = 0; i < static_cast<int>(headers.size()); ++i) {
+		if (headers[i] == "stop_id") cols.stop_id = i;
+		else if (headers[i] == "stop_name") cols.stop_name = i;
+		else if (headers[i] == "stop_lat") cols.stop_lat = i;
+		else if (headers[i] == "stop_lon") cols.stop_lon = i;
+		else if (headers[i] == "zone_id") cols.zone_id = i;
+		else if (headers[i] == "location_type") cols.location_type = i;
+		else if (headers[i] == "platform_code") cols.platform_code = i;
+		else if (headers[i] == "asw_node_id") cols.asw_node_id = i;
+		else if (headers[i] == "asw_stop_id") cols.asw_stop_id = i;
+		else if (headers[i] == "zone_region_type") cols.zone_region_type = i;
 	}
 
 	//Each line is a separately saved stop
@@ -35,15 +64,15 @@ bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 
 		stop newStop;
 
-		std::string gtfsId(data[0]); //data[0] = stop_id 
+		std::string gtfsId(data[cols.stop_id]); 
 		if (gtfsId.empty()) continue; //Id is mandatory
 		newStop.gtfsID = gtfsId;
 
-		newStop.commonName = data[1]; //data[1] = stop_name
+		newStop.commonName = data[cols.stop_name]; 
 		newStop.normalizedName = StringUtils::normalizeString(newStop.commonName);
 
-		float lat = -1.0f, lon = -1.0f; // data[2] = stop_lat, data[3] 
-		if (!data[2].empty() && !data[3].empty()) {
+		float lat = -1.0f, lon = -1.0f;  
+		if (!data[cols.stop_lat].empty() && !data[cols.stop_lon].empty()) {
 			try {
 				lat = std::stof(std::string(data[2]));
 				lon = std::stof(std::string(data[3]));
@@ -56,7 +85,7 @@ bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 		newStop.lat = lat;
 		newStop.lon = lon;
 
-		newStop.zoneID = data[4]; //Pid zone number/character 
+		newStop.zoneID = data[cols.zone_id]; //Pid zone number/character 
 
 		//Not sure what stopurl is, skip it for now
 
@@ -74,7 +103,7 @@ bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 		*/
 		
 		try {
-			if (!data[6].empty()) newStop.locationType = std::stoi(std::string(data[6]));
+			if (!data[cols.location_type].empty()) newStop.locationType = std::stoi(std::string(data[cols.location_type]));
 		}
 		catch (...) {newStop.locationType = 0; } //Technical points are empty here, we need them at connections
 		
@@ -100,18 +129,18 @@ bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 		//data[9] levelID - todo (for pathways)
 
 		//data[10] platform name 
-		newStop.platformCode = data[10];
+		newStop.platformCode = data[cols.platform_code];
 
 		try {
 			//data[11] is asw index for nodeID
-			if (!data[11].empty()) newStop.nodeID = std::stoi(std::string(data[11]));
+			if (!data[cols.asw_node_id].empty()) newStop.nodeID = std::stoi(std::string(data[cols.asw_node_id]));
 		}
 		catch (...) {
 			newStop.nodeID = -1;
 		}
 		try {
 			//data[12] is asw indef for platform
-			if (!data[12].empty()) newStop.platformID = std::stoi(std::string(data[12]));
+			if (!data[cols.asw_stop_id].empty()) newStop.platformID = std::stoi(std::string(data[cols.asw_stop_id]));
 		}
 		catch (...) {
 			newStop.platformID = -1;
@@ -119,7 +148,7 @@ bool StopManager::loadStops(const std::filesystem::path& stopFile) {
 
 		//data[13] is zone type, from prague gtfs spec, if 0, not for passengers		
 		
-		std::string passengerFlag(data[13]);
+		std::string passengerFlag(data[cols.zone_region_type]);
 		newStop.isPassenger = (passengerFlag != "0" && passengerFlag != "");
 		
 		//New stop has to be created
