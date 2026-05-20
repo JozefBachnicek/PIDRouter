@@ -16,9 +16,7 @@
 #include "utils/timeutils.h"
 #include "utils/stringUtils.h"
 
-//Why pragma? To ensure no padding is added for cpu optimisation while saving for binary
-//This ensures that is always takes 20 bytes (in current version) no matter the environment.
-#pragma pack(push, 1)
+//removed the pragma push
 
 //Predefined values are for Prague.
 struct GTFSSizes {
@@ -35,14 +33,14 @@ struct GTFSSizes {
 //Has to be plain type to enable saving to binary!!!
 struct connection
 {
-	int departureStopID;
-	int arrivalStopID;
-	int departureTime;
-	int arrivalTime;
+	int32_t departureStopID;
+	int32_t arrivalStopID;
+	int32_t departureTime;
+	int32_t arrivalTime;
 
-	int tripID;
+	int32_t tripID;
 };
-#pragma pack(pop)
+
 
 struct stop {
     //Identification

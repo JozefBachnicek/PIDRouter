@@ -700,37 +700,37 @@ bool TransitManager::saveConnectionsBinary(const std::filesystem::path& binPath)
         return false;
     }
 
-    size_t cSize = connectionsVector.size();
-    out.write(reinterpret_cast<const char*>(&cSize), sizeof(cSize));
-    if (cSize > 0) {
-        out.write(reinterpret_cast<const char*>(connectionsVector.data()), cSize * sizeof(connection));
-    }
+	uint64_t cSize = static_cast<uint64_t>(connectionsVector.size());
+	out.write(reinterpret_cast<const char*>(&cSize), sizeof(cSize));
+	if (cSize > 0) {
+		out.write(reinterpret_cast<const char*>(connectionsVector.data()), cSize * sizeof(connection));
+	}
 	return true;
 }
 
 bool TransitManager::loadConnectionsBinary(const std::filesystem::path& binPath) {
-	
 
-    std::ifstream in(binPath, std::ios::binary);
 
-    if (!in.is_open()) {
-        std::cerr << "Binary cache not found: " << binPath << std::endl;
-        return false;
-    }
+	std::ifstream in(binPath, std::ios::binary);
 
-    size_t cSize = 0;
-    if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return false;
+	if (!in.is_open()) {
+		std::cerr << "Binary cache not found: " << binPath << std::endl;
+		return false;
+	}
 
-    //Sanity check to prevent bad alloc if file is corrupted
+	uint64_t cSize = 0;
+	if (!in.read(reinterpret_cast<char*>(&cSize), sizeof(cSize))) return false;
+
+	//Sanity check to prevent bad alloc if file is corrupted
 	if ((cSize > vectorSizes.maxSafeConnections) || (vectorSizes.minSafeConnections > cSize)) {
 		std::cerr << "Binary file header looks corrupted!" << std::endl;
 		return false;
 	}
 
-    connectionsVector.resize(cSize);
-    if (cSize > 0) {
-        in.read(reinterpret_cast<char*>(connectionsVector.data()), cSize * sizeof(connection));
-    }
+	connectionsVector.resize(static_cast<size_t>(cSize));
+	if (cSize > 0) {
+		in.read(reinterpret_cast<char*>(connectionsVector.data()), cSize * sizeof(connection));
+	}
 
 	return true;
 }
